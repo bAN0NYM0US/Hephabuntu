@@ -8,6 +8,16 @@ Hephaestus Ubuntu - Built for Homelab
   Hyphabuntu brings the spirit of mythological automation. Just as Hephaestus used his forge to build automated creations for the gods.
   This Ubuntu-based OS serves as your digital anvil: a reliable foundation where you can architect, script, and manage your own powerful automated smart.
 
+  My personal use behind this project is for my automated homelab, LLM/Agent, and remote gaming server to be used with macOS, iOS, and iPadOS over tailscale.
+  The project itself exists because of how many time I broke my own setup through trial and error, and didn't want to keep redo the initial setup.
+  Apps I personally use, and am not affiliated to, but highly recommend are as follows
+    - Moonlight for macOS, iOS, & iPadOS (companion to Sunshine for remote desktop/gaming)
+    - SwiftServer for macOS, iOS, & iPadOS (companion to OpenSSH-Server for monitoring stats/docker and remote SSH)
+    - Helmarr for macOS, iOS & iPadOS (companion to the Arr Stack in Docker for adding/managing content)
+    - Conduit for macOS, iOS, & iPadOS (companion to Open WebUI for LM Studio with sync across devices)
+    - Hermes Desktop for macOS (companion to Hermes Agent for automation tasks)
+    - HermesPilot for iOS & iPasOS (companion to Hermes Agent for automation tasks)
+  
 ----
 # Precompiled ISO:
   Linked below is the precompiled ISO I personally use, but obviously for security sake, you should never trust a random ISO off of Github without proper testing. So I've included the manual installation process further down if you wish to build the OS yourself using the vanilla Ubuntu release as your base.
@@ -24,10 +34,35 @@ MD5: Placeholder - ISO is not yet refinded for release
   - fastfetch
   - gnome tweaks
   - gnome shell extensions
+    - burn my windows
+    - wobbly windows
+  - oh my zsh
+  - powerlevel10k
+  - nerdfonts
   - universe ppa
   - multiverse ppa
   - mozilla ppa
   - apt firefox
+  - lm studio
+  - hermes agent
+  - docker desktop
+    - prowlarr
+    - radarr
+    - sonarr
+    - qbittorrent
+    - gluetun
+    - searxng
+    - open webui
+  - sunshine
+  - steam
+  - es-de
+    - duckstation
+    - pcsx2
+    - ppsspp
+    - xemu
+    - xenia
+  - plex media server
+  - openssh
 
 ### Changed
   - grub timeout removed
@@ -39,13 +74,12 @@ MD5: Placeholder - ISO is not yet refinded for release
   - snap-store
 
 ### To do
-  - default theme
   - cursor
   - gnome tweaks
   - gnome extensions
   - wallpaper
   - logo
-
+  - headless display
 
 
 ----
