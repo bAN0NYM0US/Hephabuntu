@@ -43,6 +43,7 @@ MD5: Placeholder - ISO is not yet refinded for release
   - multiverse ppa
   - mozilla ppa
   - apt firefox
+  - curl
   - lm studio
   - hermes agent
   - docker desktop
