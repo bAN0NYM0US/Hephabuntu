@@ -10,27 +10,36 @@ Hephaestus Ubuntu - Built for Homelab
 
   My personal use behind this project is for my automated homelab, LLM/Agent, and remote gaming server to be used with macOS, iOS, and iPadOS over tailscale.
   The project itself exists because of how many time I broke my own setup through trial and error, and didn't want to keep redo the initial setup.
-  Apps I personally use, and am not affiliated to, but highly recommend are as follows
-    - Moonlight for macOS, iOS, & iPadOS (companion to Sunshine for remote desktop/gaming)
-    - SwiftServer for macOS, iOS, & iPadOS (companion to OpenSSH-Server for monitoring stats/docker and remote SSH)
-    - Helmarr for macOS, iOS & iPadOS (companion to the Arr Stack in Docker for adding/managing content)
-    - Conduit for macOS, iOS, & iPadOS (companion to Open WebUI for LM Studio with sync across devices)
-    - Hermes Desktop for macOS (companion to Hermes Agent for automation tasks)
-    - HermesPilot for iOS & iPasOS (companion to Hermes Agent for automation tasks)
   
-----
+  ### Companion Apps
+  #### Moonlight for macOS, iOS, & iPadOS
+  ###### (companion to Sunshine for remote desktop/gaming)
+  --
+  #### SwiftServer for macOS, iOS, & iPadOS
+  ###### (companion to OpenSSH-Server for monitoring stats/docker and remote SSH)
+  --
+  #### Helmarr for macOS, iOS & iPadOS
+  ##### (companion to the Arr Stack in Docker for adding/managing content)
+  --
+  #### Conduit for macOS, iOS, & iPadOS
+  ##### (companion to Open WebUI for LM Studio with sync across devices)
+  --
+  #### Hermes Desktop for macOS
+  ##### (companion to Hermes Agent for automation tasks)
+  --
+  #### HermesPilot for iOS & iPadOS
+  ##### (companion to Hermes Agent for automation tasks)
+
 # Precompiled ISO:
-  Linked below is the precompiled ISO I personally use, but obviously for security sake, you should never trust a random ISO off of Github without proper testing. So I've included the manual installation process further down if you wish to build the OS yourself using the vanilla Ubuntu release as your base.
-----
+#####  Linked below is the precompiled ISO I personally use, but obviously for security sake, you should never trust a random ISO off of Github without proper testing. So I've included the manual installation process further down if you wish to build the OS yourself using the vanilla Ubuntu release as your base.
 
-  
-# Downloads
+## Downloads
 MD5: Placeholder - ISO is not yet refinded for release
-## [Hyphabuntu 26.04](https://ubuntu.com)
+### [Hyphabuntu 26.04](https://ubuntu.com)
 
-# Changelog
+## Changelog
 
-### Added
+#### Added
   - fastfetch
   - gnome tweaks
   - gnome shell extensions
@@ -65,25 +74,22 @@ MD5: Placeholder - ISO is not yet refinded for release
   - plex media server
   - openssh
 
-### Changed
+#### Changed
   - grub timeout removed
   - os fancy name "Hyphabuntu 26"
 
-### Removed
+#### Removed
   - snap packages
   - snapd
   - snap-store
 
-### To do
+#### To do
   - cursor
   - gnome tweaks
   - gnome extensions
   - wallpaper
   - logo
   - headless display
-
-
-----
 
 # Manual Setup
 
