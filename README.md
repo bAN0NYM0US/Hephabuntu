@@ -1,133 +1,113 @@
 # Hephabuntu
-Hephaestus Ubuntu - Built for Homelab
 
-![alt text](https://i.imgur.com/9IaPBCc.jpeg)
+> **Hephaestus Ubuntu** — Built for Homelab, Local AI, & Remote Gaming.
 
-# Info
-  In Greek mythology, Hephaestus was the divine inventor machines engineered to carry out complex tasks.
-  Hyphabuntu brings the spirit of mythological automation. Just as Hephaestus used his forge to build automated creations for the gods.
-  This Ubuntu-based OS serves as your digital anvil: a reliable foundation where you can architect, script, and manage your own powerful automated smart.
+![Hephabuntu Banner](https://i.imgur.com/C0wRvS0.png)
 
-  My personal use behind this project is for my automated homelab, LLM/Agent, and remote gaming server to be used with macOS, iOS, and iPadOS over tailscale.
-  The project itself exists because of how many time I broke my own setup through trial and error, and didn't want to keep redo the initial setup.
-  
-  ### Companion Apps
-  #### Moonlight for macOS, iOS, & iPadOS
-  ###### (companion to Sunshine for remote desktop/gaming)
-  --
-  #### SwiftServer for macOS, iOS, & iPadOS
-  ###### (companion to OpenSSH-Server for monitoring stats/docker and remote SSH)
-  --
-  #### Helmarr for macOS, iOS & iPadOS
-  ##### (companion to the Arr Stack in Docker for adding/managing content)
-  --
-  #### Conduit for macOS, iOS, & iPadOS
-  ##### (companion to Open WebUI for LM Studio with sync across devices)
-  --
-  #### Hermes Desktop for macOS
-  ##### (companion to Hermes Agent for automation tasks)
-  --
-  #### HermesPilot for iOS & iPadOS
-  ##### (companion to Hermes Agent for automation tasks)
+---
 
-# Precompiled ISO:
-#####  Linked below is the precompiled ISO I personally use, but obviously for security sake, you should never trust a random ISO off of Github without proper testing. So I've included the manual installation process further down if you wish to build the OS yourself using the vanilla Ubuntu release as your base.
+## Overview
 
-## Downloads
-MD5: Placeholder - ISO is not yet refinded for release
-### [Hyphabuntu 26.04](https://ubuntu.com)
+In Greek mythology, Hephaestus was the divine smith who engineered automated machines to carry out complex tasks. **Hephabuntu** brings that spirit of mythological automation to Linux. Serving as your digital anvil, this Ubuntu-based OS provides a pre-configured, Snap-free foundation for architecting, scripting, and managing a self-hosted stack.
 
-## Changelog
+Built originally to eliminate the headache of rebuilding a homelab from scratch after trial-and-error breakage, Hephabuntu is tailored for running an automated media server, local LLM/Agent hub, and remote gaming rig accessed seamlessly from **macOS, iOS, and iPadOS** over **Tailscale**.
 
-#### Added
-  - fastfetch
-  - gnome tweaks
-  - gnome shell extensions
-    - burn my windows
-    - wobbly windows
-  - oh my zsh
-  - powerlevel10k
-  - nerdfonts
-  - universe ppa
-  - multiverse ppa
-  - mozilla ppa
-  - apt firefox
-  - curl
-  - lm studio
-  - hermes agent
-  - docker desktop
-    - prowlarr
-    - radarr
-    - sonarr
-    - qbittorrent
-    - gluetun
-    - searxng
-    - open webui
-  - sunshine
-  - steam
-  - es-de
-    - duckstation
-    - pcsx2
-    - ppsspp
-    - xemu
-    - xenia
-  - plex media server
-  - openssh
+---
 
-#### Changed
-  - grub timeout removed
-  - os fancy name "Hyphabuntu 26"
+## Ecosystem & Companion Apps
 
-#### Removed
-  - snap packages
-  - snapd
-  - snap-store
+Hephabuntu is designed to act as a headless or remote-first powerhouse paired with native Apple ecosystem clients over Tailscale:
 
-#### To do
-  - cursor
-  - gnome tweaks
-  - gnome extensions
-  - wallpaper
-  - logo
-  - headless display
+| Companion App | Platform(s) | Host Service | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Moonlight** | macOS, iOS, iPadOS | Sunshine | Low-latency remote desktop & game streaming |
+| **SwiftServer** | macOS, iOS, iPadOS | OpenSSH Server | System stats monitoring, Docker management, & remote SSH |
+| **Helmarr** | macOS, iOS, iPadOS | *Arr Docker Stack | Media library management and content requests |
+| **Conduit** | macOS, iOS, iPadOS | Open WebUI / LM Studio | Cross-device synced mobile & desktop LLM chat interface |
+| **Hermes Desktop** | macOS | Hermes Agent | Desktop client for agentic automation workflows |
+| **HermesPilot** | iOS, iPadOS | Hermes Agent | Mobile control & triggers for automation tasks |
 
-# Manual Setup
+---
 
-## You have two options, Bleeding Edge, or Stability. The precompiled ISO is the Stability build based off of Ubuntu LTS. Bleeding edge is purely manual and based off of Ubuntu Current (Beta Releases). With the latter, there will be bugs, possible complete system malfunction, drunk texting your ex, anything is possible really. Use with caution. Only recreate Bleeding Edge if you insist on running the absolute newest untested updates for development. Stabilty is for daily driving.
+## Precompiled ISO
 
-### Bleeding Edge
-  - ### [Ubuntu Current](https://cdimage.ubuntu.com/daily-live/current)
-  - ### [Mainline Kernel](https://kernel.ubuntu.com/mainline/daily/current)
-    
-### Stability
-  - ### [Ubuntu LTS](https://cdimage.ubuntu.com/releases/resolute/release)
-
-### Install
-  - Download Ubuntu LTS or Current
-  - Create USB Installer
-    - Rufus (Windows)
-    - Etcher (macOS/Linux)
-  - Boot Live USB
-  - Install using ZFS without encryption (Use LUX if you have a KVM)
-
-### Kernel (Ubuntu Current Only)
-  - Download Mainline Image, Headers, Modules
-      $ cd ~/Downloads
-      $ sudo dpkg -i *.deb
-      $ update-initramfs
-      $ update-grub
-      $ sudo reboot
-
-### ZFS Cleanup
-  - Remove rpool and bpool mounted drives from being displayed
-
-### Remove Snap
+> **Security Note:** For security reasons, you should never blindly trust a precompiled ISO from GitHub without verification. If you prefer to build from an official upstream image, follow the **Manual Setup** guide below.
 
 ### Downloads
 
-----
+| Release | Base | Status | Checksum (MD5) | Link |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hephabuntu 26.04** | Ubuntu 26.04 LTS | In Refinement | `Placeholder — Pending Final Build` | [Download ISO](#) *(Placeholder)* |
 
-# Contributions
-  - [Ubuntu](https://ubuntu.com/download/desktop)
-  - [Mainline Kernels](https://kernel.ubuntu.com/~kernel-ppa/mainline/?C=N;O=D)
-  - [Cubic](https://github.com/PJ-Singh-001/Cubic)
+---
+
+## System Manifest & Changelog
+
+### Added
+
+* **AI & Automation**
+  * **LM Studio** — Local LLM inference backend
+  * **Open WebUI** — Self-hosted AI web interface
+  * **Hermes Agent** — Autonomous task & workflow runner
+  * **SearXNG** — Privacy-respecting local metasearch engine
+* **Media & Docker Stack (`Docker Desktop`)**
+  * **Plex Media Server** — Media streaming server
+  * **Prowlarr, Radarr, Sonarr** — Automated media indexers and managers
+  * **qBittorrent + Gluetun** — VPN-tunneled torrent client
+* **Gaming & Emulation**
+  * **Steam** & **Sunshine** — PC gaming & self-hosted game stream host
+  * **ES-DE (EmulationStation Desktop Edition)** pre-configured for:
+    * **DuckStation** (PS1)
+    * **PCSX2** (PS2)
+    * **PPSSPP** (PSP)
+    * **xemu** (Original Xbox)
+    * **Xenia** (Xbox 360)
+* **Desktop, Shell & Repositories**
+  * **Terminal & CLI:** `oh-my-zsh`, `powerlevel10k`, `Nerd Fonts`, `fastfetch`, `curl`, `openssh-server`
+  * **GNOME Customization:** `gnome-tweaks`, GNOME Shell Extensions (*Burn My Windows*, *Wobbly Windows*)
+  * **Packages & PPAs:** Universe PPA, Multiverse PPA, Mozilla PPA, native `apt` Firefox
+
+### Changed
+* Removed GRUB boot menu timeout for faster headless/remote reboots.
+* Updated OS branding/pretty name to **`Hephabuntu 26`**.
+
+### Removed
+* Stripped `snapd`, `snap-store`, and all default Snap packages.
+
+### Roadmap / To-Do
+* [ ] Custom system cursor theme
+* [ ] Finalize GNOME Tweaks & Extension profiles
+* [ ] Custom Hephabuntu desktop wallpaper & boot logo
+* [ ] Pre-configured virtual/headless display dummy profile (for Moonlight streaming without a physical monitor)
+
+---
+
+## Manual Setup Guide
+
+If you want to build Hephabuntu yourself from a clean upstream image, choose between two tracks:
+
+* **Stability (Recommended):** Based on **Ubuntu 26.04 LTS**. Matches the precompiled ISO target—ideal for daily driving and reliable 24/7 homelab uptime.
+* **Bleeding Edge:** Based on **Ubuntu Current (Daily/Beta)** with Mainline kernels. Expect bugs, breaking updates, possible system instability, or drunk-texting your ex. Use strictly for testing.
+
+### 1. Base Image Downloads
+
+| Track | Base Image | Kernel |
+| :--- | :--- | :--- |
+| **Stability** | [Ubuntu 26.04 LTS (Resolute)](https://cdimage.ubuntu.com/releases/resolute/release) | Stock Ubuntu LTS Kernel |
+| **Bleeding Edge** | [Ubuntu Current Daily Live](https://cdimage.ubuntu.com/daily-live/current) | [Ubuntu Mainline Kernel](https://kernel.ubuntu.com/mainline/daily/current) |
+
+### 2. Base OS Installation
+1. Download your preferred ISO from the table above.
+2. Flash the ISO to a USB drive using **Rufus** (Windows) or **balenaEtcher** (macOS/Linux).
+3. Boot from the Live USB.
+4. Run the installer and select **ZFS without encryption** *(Tip: Use LUKS encryption if you have physical/KVM access to enter the passphrase on reboot)*.
+
+### 3. Mainline Kernel Installation *(Bleeding Edge Track Only)*
+Download the latest Mainline `image`, `headers`, and `modules` `.deb` packages into `~/Downloads`, then install and update GRUB:
+
+```bash
+cd ~/Downloads
+sudo dpkg -i *.deb
+sudo update-initramfs -u
+sudo update-grub
+sudo reboot
