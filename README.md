@@ -3,15 +3,16 @@
 
 > **Hephaestus Ubuntu** — Built for Homelab, Local AI, & Remote Gaming.
 
----
-
-## Overview
 [![Base: Ubuntu](https://img.shields.io/badge/Base-Ubuntu%20LTS-E95420?style=flat-square&logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![Focus: Homelab](https://img.shields.io/badge/Focus-Homelab%20%26%20Self--Hosted-D94E1F?style=flat-square&logo=linux&logoColor=white)](#)
 [![Containers](https://img.shields.io/badge/Stack-Docker%20%7C%20Systemd%20%7C%20ZFS-2496ED?style=flat-square&logo=docker&logoColor=white)](#)
 [![YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/@YOUR_CHANNEL)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/YOUR_INVITE_CODE)
 [![License: Unlicense](https://img.shields.io/badge/license-Unlicense-blue.svg?style=flat-square)](LICENSE)
+
+---
+
+## Overview
 
 In Greek mythology, Hephaestus was the divine smith who engineered automated machines to carry out complex tasks. **Hephabuntu** brings that spirit of mythological automation to Linux. Serving as your digital anvil, this Ubuntu-based OS provides a pre-configured, Snap-free foundation for architecting, scripting, and managing a self-hosted stack.
 
