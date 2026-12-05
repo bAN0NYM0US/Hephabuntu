@@ -6,8 +6,8 @@
 [![Base: Ubuntu](https://img.shields.io/badge/Base-Ubuntu%20LTS-E95420?style=flat-square&logo=ubuntu&logoColor=white)](https://ubuntu.com/)
 [![Focus: Homelab](https://img.shields.io/badge/Focus-Homelab%20%26%20Self--Hosted-D94E1F?style=flat-square&logo=linux&logoColor=white)](#)
 [![Containers](https://img.shields.io/badge/Stack-Docker%20%7C%20Systemd%20%7C%20ZFS-2496ED?style=flat-square&logo=docker&logoColor=white)](#)
-[![YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/@YOUR_CHANNEL)
-[![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/YOUR_INVITE_CODE)
+[![YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?style=flat-square&logo=youtube&logoColor=white)](https://www.youtube.com/@frozennorthproductions)
+[![Discord](https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/nW6XkHmd3W)
 [![License: Unlicense](https://img.shields.io/badge/license-Unlicense-blue.svg?style=flat-square)](LICENSE)
 
 ---
