@@ -1,8 +1,7 @@
+![Hephabuntu Banner](https://i.imgur.com/C0wRvS0.png)
 # Hephabuntu
 
 > **Hephaestus Ubuntu** — Built for Homelab, Local AI, & Remote Gaming.
-
-![Hephabuntu Banner](https://i.imgur.com/C0wRvS0.png)
 
 ---
 
