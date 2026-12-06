@@ -41,9 +41,19 @@ Hephabuntu is designed to act as a headless or remote-first powerhouse paired wi
 
 ### Downloads
 
-| Release | Base | Status | Checksum (MD5) | Link |
+| Release | Base | Support | Ubuntu Pro | Link |
 | :--- | :--- | :--- | :--- | :--- |
-| **Hephabuntu 26.04** | Ubuntu 26.04 LTS | In Refinement | `Placeholder — Pending Final Build` | [Download ISO](#) *(Placeholder)* |
+| **Hephabuntu 26** | Ubuntu 26.04 LTS | 2031 | 2036 | [Download](https://releases.ubuntu.com/26.04/) |
+| **Hephabuntu 24** | Ubuntu 24.04 LTS | 2029 | 2034 | [Download](https://releases.ubuntu.com/24.04/) |
+| **Hephabuntu 22** | Ubuntu 22.04 LTS | 2027 | 2032 | [Download](https://releases.ubuntu.com/22.04/) |
+| **Hephabuntu 20** | Ubuntu 20.04 LTS | Expired | 2030 | [Download](https://releases.ubuntu.com/20.04/) |
+| **Hephabuntu 18** | Ubuntu 18.04 LTS | Expired | 2028 | [Download](https://releases.ubuntu.com/18.04/) |
+
+### Ubuntu Pro
+
+This is completely optional, but in order to get the extended support from Ubuntu Pro, you must create a [Ubuntu One Account](https://login.ubuntu.com), and then sign up for the free [Ubuntu Pro License](https://ubuntu.com/pro/subscribe) for personal use. Once you have the token from your [Ubuntu Pro Dashboard](https://ubuntu.com/pro/dashboard), you can open Terminal in Hephabuntu, and enter the following command, replacing the "x" with your actual token.
+
+`sudo pro attach xxxxxxxxxxxxxxxxxxxxxxxxxxxxx`
 
 ---
 
