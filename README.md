@@ -1,3 +1,4 @@
+
 ![Hephabuntu Banner](https://i.imgur.com/C0wRvS0.png)
 # Hephabuntu
 
@@ -63,9 +64,12 @@ This is completely optional, but in order to get the extended support from Ubunt
 
 * **AI & Automation**
   * **LM Studio** — Local LLM inference backend
-  * **Open WebUI** — Self-hosted AI web interface
+  * **OpenCode** - Self-hosted coding agent
+  * **Open WebUI** — Self-hosted AI chat interface
   * **Hermes Agent** — Autonomous task & workflow runner
   * **SearXNG** — Privacy-respecting local metasearch engine
+  * **Automatic1111** - Local image generation
+  * **ComfyUI** - Local video generation
 * **Media & Docker Stack (`Docker Desktop`)**
   * **Plex Media Server** — Media streaming server
   * **Prowlarr, Radarr, Sonarr** — Automated media indexers and managers
