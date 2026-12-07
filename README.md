@@ -21,21 +21,6 @@ Built originally to eliminate the headache of rebuilding a homelab from scratch 
 
 ---
 
-## Ecosystem & Companion Apps
-
-Hephabuntu is designed to act as a headless or remote-first powerhouse paired with native Apple ecosystem clients over Tailscale:
-
-| Companion App | Platform(s) | Host Service | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Moonlight** | macOS, iOS, iPadOS | Sunshine | Low-latency remote desktop & game streaming |
-| **SwiftServer** | macOS, iOS, iPadOS | OpenSSH Server | System stats monitoring, Docker management, & remote SSH |
-| **Helmarr** | macOS, iOS, iPadOS | *Arr Docker Stack | Media library management and content requests |
-| **Conduit** | macOS, iOS, iPadOS | Open WebUI / LM Studio | Cross-device synced mobile & desktop LLM chat interface |
-| **Hermes Desktop** | macOS | Hermes Agent | Desktop client for agentic automation workflows |
-| **HermesPilot** | iOS, iPadOS | Hermes Agent | Mobile control & triggers for automation tasks |
-
----
-
 ## Precompiled ISO
 
 > **Security Note:** For security reasons, you should never blindly trust a precompiled ISO from GitHub without verification. If you prefer to build from an official upstream image, follow the **Manual Setup** guide below.
