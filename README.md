@@ -63,7 +63,7 @@ This is completely optional, but in order to get the extended support from Ubunt
 ### Added
 
 * **AI & Automation**
-  * **LM Studio** — Local LLM inference backend
+  * **Strata** — Local LLM inference backend
   * **OpenCode** - Self-hosted coding agent
   * **Open WebUI** — Self-hosted AI chat interface
   * **Hermes Agent** — Autonomous task & workflow runner
