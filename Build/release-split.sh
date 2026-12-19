@@ -7,7 +7,11 @@
 #
 #   ./release-split.sh ../Hephabuntu-build-work/output/hephabuntu-24.04-desktop-amd64.iso
 #
-# Upload the .partNN files + SHA256SUMS.txt to the Release. Users reassemble:
+# Upload the .partNN files + the SHA256SUMS* files to the Release.
+# Users normally just run the repo-root downloader, which fetches the
+# parts, verifies them, and assembles the single ISO:
+#   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 24
+# Manual reassembly also works:
 #   cat hephabuntu-24.04-desktop-amd64.iso.part* > hephabuntu-24.04-desktop-amd64.iso
 #   sha256sum -c SHA256SUMS.txt   (entry for the reassembled ISO)
 set -euo pipefail
@@ -19,11 +23,18 @@ mkdir -p "$outdir"
 split -b 1800M -d -a 2 "$ISO" "$outdir/$base.part"
 ( cd "$outdir" && sha256sum "$base".part* > SHA256SUMS-parts.txt \
   && sha256sum "$ISO" | sed "s#.*/##" > SHA256SUMS.txt )
+# Version-specific copies so several versions can share one Release
+# without SHA256SUMS.txt asset-name collisions (download.sh prefers these).
+cp "$outdir/SHA256SUMS.txt" "$outdir/SHA256SUMS-$base.txt"
+cp "$outdir/SHA256SUMS-parts.txt" "$outdir/SHA256SUMS-$base.parts.txt"
 cat > "$outdir/REASSEMBLE.txt" <<EOF
 Hephabuntu release parts for $base
 ===================================
 GitHub caps release files at <2 GiB, so this ISO ships split into 1800 MiB parts.
-Reassemble in this directory:
+Easiest: run the downloader from the repo root (it fetches, verifies and
+assembles everything for you):
+  curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
+Or reassemble manually in this directory:
   cat ${base}.part* > ${base}
 Verify:
   sha256sum -c SHA256SUMS.txt
