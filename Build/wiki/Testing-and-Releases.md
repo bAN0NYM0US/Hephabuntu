@@ -32,7 +32,7 @@ exploratory pass by a human is still recommended before publishing.
 | Git LFS | 10 GiB storage + 10 GiB bandwidth/**month**, 2 GB/file max | ❌ A few downloads would exhaust it |
 | Actions artifacts / Packages | 500 MB each | ❌ Not ISO hosting |
 
-Stock ISOs alone are 1.9 GB (18.04) to 6.5 GB (26.04) and customized
+Stock ISOs alone are 2.5 GB (18.04.6) to 6.5 GB (26.04.1) and customized
 images are larger, so `release-split.sh` splits each ISO into 1800 MiB
 parts with a reassembled-image SHA256. Downloaders run:
 

@@ -30,6 +30,8 @@ cd Build
 ```
 
 Host requirements: `xorriso`, `squashfs-tools` (`unsquashfs`/`mksquashfs`),
+`aria2` (optional but recommended — multi-connection ISO downloads are
+several times faster on links that shape single connections),
 `qemu-system-x86_64` (+ `/dev/kvm` for speed), and one root method —
 `sudo` (normal workstations), a Docker daemon (`--method docker`), or user
 namespaces (`--method unshare`). See the wiki page *Building the ISO*.

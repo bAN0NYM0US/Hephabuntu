@@ -18,8 +18,16 @@ ENTRIES=(
   "26.04|ubuntu-26.04.1-desktop-amd64.iso|https://releases.ubuntu.com/26.04"
 )
 
-fetch() { # url dest  (resumable)
-  curl -L --fail --retry 5 --retry-delay 5 -C - -o "$2" "$1"
+fetch() { # url dest  (resumable; aria2 multi-connection when available)
+  local dir base
+  dir="$(dirname "$2")"; base="$(basename "$2")"
+  if command -v aria2c >/dev/null 2>&1; then
+    # 16 connections: many mirrors/ISPs shape single-connection transfers.
+    aria2c -x16 -s16 -k1M --continue=true --file-allocation=none \
+      --auto-file-renaming=false -d "$dir" -o "$base" "$1"
+  else
+    curl -L --fail --retry 5 --retry-delay 5 -C - -o "$2" "$1"
+  fi
 }
 
 for entry in "${ENTRIES[@]}"; do
@@ -28,16 +36,18 @@ for entry in "${ENTRIES[@]}"; do
   sums="$ISO_DIR/SHA256SUMS-$ver"
   echo "== Hephabuntu ${ver%.*} <- Ubuntu $ver ($file)"
   curl -sL --fail -o "$sums" "$base/SHA256SUMS"
-  if [[ ! -s "$dest" ]]; then
-    fetch "$base/$file" "$dest" || {
-      # EOL releases eventually move to old-releases.ubuntu.com
-      alt="https://old-releases.ubuntu.com/releases/$ver/$file"
-      echo "   primary failed, trying $alt"
-      fetch "$alt" "$dest"
-    }
-  fi
   expected="$(awk -v f="$file" '$2=="*"f || $2==f {print $1}' "$sums")"
   [[ -n "$expected" ]] || { echo "ERROR: no checksum for $file in $sums" >&2; exit 1; }
+  if [[ -s "$dest" ]] && [[ "$(sha256sum "$dest" | awk '{print $1}')" == "$expected" ]]; then
+    echo "   already complete and verified, skipping"
+    continue
+  fi
+  fetch "$base/$file" "$dest" || {
+    # EOL releases eventually move to old-releases.ubuntu.com
+    alt="https://old-releases.ubuntu.com/releases/$ver/$file"
+    echo "   primary failed, trying $alt"
+    fetch "$alt" "$dest"
+  }
   actual="$(sha256sum "$dest" | awk '{print $1}')"
   if [[ "$expected" != "$actual" ]]; then
     echo "ERROR: SHA256 mismatch for $file" >&2
