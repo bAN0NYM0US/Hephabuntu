@@ -43,6 +43,20 @@ This is completely optional, but in order to get the extended support from Ubunt
 
 ---
 
+## Building It Yourself
+
+The full open-source build system lives in [`Build/`](Build/README.md): one
+customization script builds every revision from its official Ubuntu Desktop
+ISO — **Hephabuntu 18** (18.04), **20** (20.04), **22** (22.04), **24** (24.04),
+and **26** (26.04) — with the pretty name set to `Hephabuntu XX`. Build,
+VM-test, and release instructions (scripted and manual/no-script) are in
+`Build/`, [`Build/docs/MANUAL-BUILD.md`](Build/docs/MANUAL-BUILD.md), and the
+[project Wiki](https://github.com/bAN0NYM0US/Hephabuntu/wiki). Finished ISOs
+ship as split parts on [Releases](https://github.com/bAN0NYM0US/Hephabuntu/releases)
+(GitHub caps each release file at < 2 GiB), never as git commits.
+
+---
+
 ## System Manifest & Changelog
 
 ### Added

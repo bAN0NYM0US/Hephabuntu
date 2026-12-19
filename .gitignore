@@ -1,0 +1,11 @@
+# Hephabuntu build artifacts — never committed (ISOs ship as Release parts)
+*.iso
+*.iso.sha256
+*.img
+*.qcow2
+*.part*
+release-parts/
+Build/work/
+Build/output/
+vm-test-*/
+Hephabuntu-build-work/

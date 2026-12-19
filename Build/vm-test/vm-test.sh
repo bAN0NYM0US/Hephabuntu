@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# VM-test a built Hephabuntu ISO in QEMU/KVM.
+#
+#   ./vm-test.sh 24.04                 # unattended install + SSH smoke test
+#   ./vm-test.sh 24.04 --mode live     # boot the live ISO only (180 s)
+#
+# install mode:
+#   Ubuntu >= 24.04  Desktop installer autoinstall via a NoCloud CIDATA seed.
+#   Ubuntu <= 22.04  Ubiquity preseed embedded in a test copy of the ISO.
+# The test ISO is built by xorriso-modifying the built ISO (boot-config
+# kernel params only); the shipped ISO is never touched. A 40 GiB sparse raw
+# test disk is created under the work dir and kept for inspection.
+# Env: VM_TIMEOUT (default 1800s poll), VM_RAM_MB, VM_CPUS.
+set -uo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+WORK_ROOT="${HEPHABUNTU_WORK:-$REPO_ROOT/../Hephabuntu-build-work}"
+VERSION="${1:?usage: vm-test.sh <version> [--mode install|live]}"
+MODE="install"; [[ "${2:-}" == --mode ]] && MODE="${3:-install}"
+MAJOR="${VERSION%%.*}"; PRETTY="Hephabuntu $MAJOR"
+ISO="$WORK_ROOT/output/hephabuntu-$VERSION-desktop-amd64.iso"
+TEST_DIR="$WORK_ROOT/vm-test-$MAJOR"; mkdir -p "$TEST_DIR/output"
+DISK="$TEST_DIR/disk.img"; SERIAL="$TEST_DIR/serial.log"; SMOKE_LOG="$WORK_ROOT/output/vm-test-$VERSION-smoke.log"
+[[ -s "$ISO" ]] || { echo "missing $ISO — build it first (build-iso.sh $VERSION)" >&2; exit 1; }
+command -v qemu-system-x86_64 >/dev/null || { echo "qemu-system-x86_64 not found (apt install qemu-system-x86)" >&2; exit 1; }
+
+SSHPASS=(sshpass -p ubuntu)
+if ! command -v sshpass >/dev/null; then
+  # No root needed: download + unpack sshpass locally.
+  mkdir -p "$WORK_ROOT/tools"
+  (cd "$WORK_ROOT/tools" && apt-get download sshpass >/dev/null 2>&1 && dpkg-deb -x sshpass_*.deb sshpass-root)
+  [[ -x "$WORK_ROOT/tools/sshpass-root/usr/bin/sshpass" ]] && SSHPASS=("$WORK_ROOT/tools/sshpass-root/usr/bin/sshpass" -p ubuntu)
+fi
+SSH_OPTS=(-p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5 -o BatchMode=no -o LogLevel=ERROR)
+ssh_guest() { "${SSHPASS[@]}" ssh "${SSH_OPTS[@]}" ubuntu@127.0.0.1 "$@"; }
+
+qemu_pid=""
+cleanup() { [[ -n "$qemu_pid" ]] && kill "$qemu_pid" 2>/dev/null; wait "$qemu_pid" 2>/dev/null; }
+trap cleanup EXIT
+
+start_qemu() { # <iso> [extra cdrom seed iso]
+  truncate -s 40G "$DISK" 2>/dev/null || true
+  : > "$SERIAL"
+  local seed_drive=()
+  [[ -n "${2:-}" ]] && seed_drive=(-drive "file=$2,format=raw,if=ide,index=3,readonly=on,media=cdrom")
+  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host \
+    -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
+    -drive "file=$ISO_ACTUAL,format=raw,if=ide,index=2,readonly=on,media=cdrom" "${seed_drive[@]}" \
+    -drive "file=$DISK,format=raw,if=ide,index=0" \
+    -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
+    -display none -serial "file:$SERIAL" &
+  qemu_pid=$!
+  sleep 2; kill -0 "$qemu_pid" 2>/dev/null || { echo "QEMU died at startup; see $SERIAL" >&2; tail -20 "$SERIAL"; exit 1; }
+}
+
+# ---------------------------------------------------------------- live mode
+if [[ "$MODE" == live ]]; then
+  ISO_ACTUAL="$ISO"; start_qemu "$ISO"
+  echo "Live-booting $ISO for ${VM_LIVE_SECONDS:-180}s (serial: $SERIAL) ..."
+  sleep "${VM_LIVE_SECONDS:-180}"
+  if grep -qiE 'kernel panic|end kernel panic' "$SERIAL"; then echo "FAIL: kernel panic in live boot"; exit 1; fi
+  if [[ -s "$SERIAL" ]]; then echo "BOOT-OK (no panic; install-mode test recommended)"; exit 0; fi
+  echo "FAIL: no serial output — machine may need graphical console check"; exit 1
+fi
+
+# --------------------------------------------------------------- install mode
+echo "== VM install test: $PRETTY (Ubuntu $VERSION)"
+WORK_ISO="$TEST_DIR/test-$VERSION.iso"; MAPS=(); SEED_ISO=""
+mkdir -p "$TEST_DIR/cfg"
+for pair in "boot/grub/grub.cfg:grub.cfg" "isolinux/txt.cfg:txt.cfg"; do
+  src="${pair%%:*}"; dst="$TEST_DIR/cfg/${pair##*:}"
+  xorriso -osirrox on -indev "$ISO" -extract "/$src" "$dst" >/dev/null 2>&1 || continue
+  [[ -s "$dst" ]] && MAPS+=( -map "$dst" "/$src" )
+done
+
+if [[ "$MAJOR" -ge 24 ]]; then
+  SEED_DIR="$TEST_DIR/seed"; mkdir -p "$SEED_DIR"
+  HASH="$(openssl passwd -6 ubuntu)"
+  {
+    echo "#cloud-config"
+    cat <<YAML
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard: {layout: us}
+  identity: {hostname: hephabuntu-$MAJOR, username: ubuntu, password: "$HASH", sudo: "ALL=(ALL) NOPASSWD:ALL"}
+  ssh: {install-server: true, allow-pw: true}
+  packages: [openssh-server]
+  storage: {layout: {name: direct}}
+  runcmd:
+    - [systemctl, enable, ssh]
+YAML
+  } > "$SEED_DIR/user-data"
+  printf 'instance-id: hephabuntu-%s\nlocal-hostname: hephabuntu-%s\n' "$MAJOR" "$MAJOR" > "$SEED_DIR/meta-data"
+  SEED_ISO="$TEST_DIR/cidata.iso"
+  genisoimage -quiet -output "$SEED_ISO" -volid CIDATA -joliet -rock "$SEED_DIR/user-data" "$SEED_DIR/meta-data"
+  PARAMS="autoinstall ds=nocloud console=ttyS0,115200"
+elif [[ "$MAJOR" -ge 20 ]]; then
+  cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
+d-i debian-installer/locale string en_US.UTF-8
+d-i console-setup/ask_detect boolean false
+d-i console-setup/layoutcode string us
+d-i clock-setup/utc boolean true
+d-i partman-auto/method string regular
+d-i partman-auto/filesystem string ext4
+d-i partman-auto/choose_partition select finish
+d-i partman/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman-lvm/confirm boolean true
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+d-i passwd/user-fullname string Hephabuntu User
+d-i passwd/username string ubuntu
+d-i passwd/user-password string ubuntu
+d-i passwd/user-password-again string ubuntu
+d-i user-setup/allow-password-weak boolean true
+d-i pkgsel/include string openssh-server
+d-i pkgsel/upgrade select none
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/with_other_os boolean true
+d-i grub-installer/bootdev string /dev/sda
+d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
+EOF
+  cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
+  MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
+          -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical console=ttyS0,115200"
+else
+  echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
+  cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
+d-i debian-installer/locale string en_US
+d-i console-setup/ask_detect boolean false
+d-i console-setup/layoutcode string us
+d-i clock-setup/utc boolean true
+d-i partman-auto/method string regular
+d-i partman-auto/filesystem string ext4
+d-i partman/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman/confirm boolean true
+d-i partman/confirm_nooverwrite boolean true
+d-i passwd/user-fullname string Hephabuntu User
+d-i passwd/username string ubuntu
+d-i passwd/user-password string ubuntu
+d-i passwd/user-password-again string ubuntu
+d-i user-setup/allow-password-weak boolean true
+d-i pkgsel/include string openssh-server
+d-i grub-installer/bootdev string /dev/sda
+d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
+EOF
+  cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
+  MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
+          -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical console=ttyS0,115200"
+fi
+
+# Append kernel params to grub (linux lines) and isolinux (append lines).
+for cfg in "$TEST_DIR"/cfg/*; do
+  [[ -f "$cfg" ]] || continue
+  sed -i "/linux.*vmlinuz/ s/\$/ $PARAMS/; /^ *append/ s/\$/ $PARAMS/" "$cfg"
+done
+[[ ${#MAPS[@]} -gt 0 ]] || { echo "no boot config found in $ISO" >&2; exit 1; }
+rm -f "$WORK_ISO"
+xorriso -indev "$ISO" -outdev "$WORK_ISO" -boot_image isolinux system keep -boot_image any replay \
+  "${MAPS[@]}" -commit >/dev/null 2>&1 || { echo "failed to build test ISO" >&2; exit 1; }
+ISO_ACTUAL="$WORK_ISO"
+
+start_qemu "$WORK_ISO" "$SEED_ISO"
+echo "Waiting up to ${VM_TIMEOUT:-1800}s for SSH on 127.0.0.1:2222 ..."
+deadline=$(( $(date +%s) + ${VM_TIMEOUT:-1800} ))
+until ssh_guest true 2>/dev/null; do
+  kill -0 "$qemu_pid" 2>/dev/null || { echo "FAIL: QEMU exited during install; serial tail:"; tail -30 "$SERIAL"; exit 1; }
+  [[ $(date +%s) -lt $deadline ]] || { echo "FAIL: SSH never came up; serial tail:"; tail -30 "$SERIAL"; exit 1; }
+  sleep 10
+done
+echo "SSH up — giving cloud-init/services a moment, then smoke test"
+sleep 20
+"${SSHPASS[@]}" ssh "${SSH_OPTS[@]}" ubuntu@127.0.0.1 \
+  "EXPECTED_PRETTY='$PRETTY' bash -s" < "$SCRIPT_DIR/smoke-test.sh" 2>&1 | tee "$SMOKE_LOG"
+rc=${PIPESTATUS[0]:-1}
+[[ "$rc" == 0 ]] && echo "VM-TEST PASS $VERSION (disk kept: $DISK)" || echo "VM-TEST FAIL $VERSION rc=$rc (log: $SMOKE_LOG, disk: $DISK)"
+exit "$rc"
