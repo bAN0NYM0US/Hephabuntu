@@ -58,6 +58,10 @@ if [[ -f /etc/default/grub ]]; then
   sed -i -E 's/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub
   grep -q '^GRUB_TIMEOUT=' /etc/default/grub || echo 'GRUB_TIMEOUT=0' >> /etc/default/grub
   rec "grub-timeout-0" INSTALLED ""
+else
+  # 24.04+ ships /etc/default/grub.d/ fragments instead of the file.
+  printf 'GRUB_TIMEOUT=0\n' > /etc/default/grub
+  rec "grub-timeout-0" INSTALLED "created /etc/default/grub (grub.d-only base)"
 fi
 
 # Assets shipped in the repo root, when present (ISO build copies them in).
