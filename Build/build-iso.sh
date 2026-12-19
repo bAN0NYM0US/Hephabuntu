@@ -74,13 +74,18 @@ docker_wrap() { # docker_wrap <bash -c payload using /work/...>
 
 # Clean the previous extract (may be root-owned when METHOD=docker/sudo).
 case "$METHOD" in
-  docker) docker run --rm -v "$WORK_ROOT:/work" "$HELPER_IMAGE" rm -rf \
+  docker) docker run --rm --privileged -v "$WORK_ROOT:/work" "$HELPER_IMAGE" rm -rf \
       "/work/extract-$MAJOR/rootfs" "/work/extract-$MAJOR/iso" \
       "/work/extract-$MAJOR/new-squashfs.img" "/work/extract-$MAJOR/minimal.squashfs.new" \
-      "/work/extract-$MAJOR/filesystem.manifest" "/work/extract-$MAJOR/filesystem.size" ;;
+      "/work/extract-$MAJOR/filesystem.manifest" "/work/extract-$MAJOR/filesystem.size" 2>/dev/null || true ;;
   sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
   *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
 esac
+# Read-only ISO extracts (444/555) defeat container-side rm under Docker
+# Desktop uid mapping; as their host owner, chmod+rm always works.
+chmod -R u+w "$EXTRACT" "$ROOTFS" 2>/dev/null || true
+rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" \
+       "$WORK/filesystem.manifest" "$WORK/filesystem.size" 2>/dev/null || true
 mkdir -p "$EXTRACT" "$ROOTFS"
 
 # ------------------------------------------------------------------- extract
@@ -214,7 +219,10 @@ fi
 
 # Boot-menu labels: Ubuntu -> Hephabuntu XX (best effort, per-ISO layout).
 for cfg in "$EXTRACT/boot/grub/grub.cfg" "$EXTRACT/isolinux/txt.cfg" "$EXTRACT/boot/grub/loopback.cfg"; do
-  [[ -f "$cfg" ]] && sed -i "s/Ubuntu/Hephabuntu $MAJOR/g; s/ubuntu/Hephabuntu-$MAJOR/g" "$cfg" || true
+  if [[ -f "$cfg" ]]; then
+    chmod u+w "$cfg" 2>/dev/null || true
+    sed -i "s/Ubuntu/Hephabuntu $MAJOR/g; s/ubuntu/Hephabuntu-$MAJOR/g" "$cfg" || true
+  fi
 done
 
 # -------------------------------------------------------------------- repack
