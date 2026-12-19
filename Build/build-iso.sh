@@ -192,6 +192,7 @@ if [[ "$LAYOUT" == layered && "$METHOD" == docker ]]; then
     if [ -f /build/rootfs/var/lib/dpkg/info/snapd.list ]; then
       while IFS= read -r p; do
         [ -e \"/build/rootfs\$p\" ] || [ -L \"/build/rootfs\$p\" ] || continue
+        [ -d \"/build/rootfs\$p\" ] && [ ! -L \"/build/rootfs\$p\" ] && continue
         mkdir -p \"/build/live-rootfs\$(dirname \"\$p\")\"
         cp -a \"/build/rootfs\$p\" \"/build/live-rootfs\$p\" || true
       done < /build/rootfs/var/lib/dpkg/info/snapd.list
@@ -206,6 +207,7 @@ elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
   if [[ -f "$ROOTFS/var/lib/dpkg/info/snapd.list" ]]; then
     while IFS= read -r p; do
       [[ -e "$ROOTFS$p" || -L "$ROOTFS$p" ]] || continue
+      [[ -d "$ROOTFS$p" && ! -L "$ROOTFS$p" ]] && continue
       sudo mkdir -p "$WORK/live-rootfs$(dirname "$p")"
       sudo cp -a "$ROOTFS$p" "$WORK/live-rootfs$p" || true
     done < "$ROOTFS/var/lib/dpkg/info/snapd.list"
