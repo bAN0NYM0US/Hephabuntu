@@ -43,7 +43,7 @@ start_qemu() { # <iso> [extra cdrom seed iso]
   : > "$SERIAL"
   local seed_drive=()
   [[ -n "${2:-}" ]] && seed_drive=(-drive "file=$2,format=raw,if=ide,index=3,readonly=on,media=cdrom")
-  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot d \
+  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot order=dc \
     -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
     -drive "file=$ISO_ACTUAL,format=raw,if=ide,index=2,readonly=on,media=cdrom" "${seed_drive[@]}" \
     -drive "file=$DISK,format=raw,if=ide,index=0" \
