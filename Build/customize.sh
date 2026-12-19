@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Hephabuntu customization — the single source of truth.
+#
+# Runs in two modes with identical results:
+#   1. Inside an extracted Ubuntu Desktop ISO rootfs (chroot), driven by
+#      build-iso.sh. Detected by $HEPHABUNTU_CHROOT_SRC, or by the marker
+#      file /tmp/hephabuntu-build present in the rootfs.
+#   2. Standalone on an installed Ubuntu system ("post-install"):
+#        sudo UBUNTU_VERSION="$(lsb_release -rs)" ./customize.sh
+#      (see docs/MANUAL-BUILD.md)
+#
+# Required env: UBUNTU_VERSION (e.g. 24.04). HEPPHA_MAJOR is derived from it.
+# Optional env:
+#   STRICT=1              abort on first failed optional app (default: log+skip)
+#   INSTALL_AI_TOOLS=1    clone ComfyUI / AUTOMATIC1111 into /opt (default 0:
+#                         multi-GB GPU wheels are a first-run task, see wiki)
+#   INSTALL_DOCKER_DESKTOP=1  attempt Docker Desktop .deb instead of Docker
+#                         Engine + Compose (default 0: Desktop needs a user
+#                         systemd session + KVM; the Compose stack in
+#                         /opt/hephabuntu/stack is identical either way)
+#   STRATA_INSTALL_CMD / HERMES_INSTALL_CMD / OPENCODE_INSTALL_CMD
+#                         commands for apps whose upstream source is not
+#                         pinned in the Hephabuntu README. Unset = logged skip.
+#
+# Every app ends up in /opt/hephabuntu/compatibility.tsv as:
+#   name <TAB> INSTALLED|SKIPPED|FAILED <TAB> detail
+set -uo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+: "${UBUNTU_VERSION:?set UBUNTU_VERSION, e.g. 24.04}"
+MAJOR="${UBUNTU_VERSION%%.*}"          # 18.04 -> 18, 26.04 -> 26
+PRETTY="Hephabuntu ${MAJOR}"
+SRC="${HEPHABUNTU_CHROOT_SRC:-/tmp/hephabuntu-build}"   # copied-in Build/ tree
+LOG_DIR="/var/log/hephabuntu"
+OUT_DIR="/opt/hephabuntu"
+MATRIX="$OUT_DIR/compatibility.tsv"
+mkdir -p "$LOG_DIR" "$OUT_DIR/stack"
+LOG="$LOG_DIR/customize-$UBUNTU_VERSION.log"
+: > "$MATRIX"
+exec > >(tee -a "$LOG") 2>&1
+
+say()  { echo "[hephabuntu:$UBUNTU_VERSION] $*"; }
+rec()  { printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}" >> "$MATRIX"; }
+skip() { say "SKIP: $1 (${2:-})"; rec "$1" SKIPPED "${2:-}"; [[ "${STRICT:-0}" == 1 ]] && exit 1 || return 0; }
+fail() { say "FAIL: $1 (${2:-})"; rec "$1" FAILED "${2:-}"; [[ "${STRICT:-0}" == 1 ]] && exit 1 || return 0; }
+
+# ---------------------------------------------------------------- branding
+say "Branding as '$PRETTY'"
+if [[ -f /etc/os-release ]]; then
+  sed -i -E "s/^PRETTY_NAME=.*/PRETTY_NAME=\"$PRETTY\"/" /etc/os-release
+  sed -i -E "s/^NAME=.*/NAME=\"Hephabuntu\"/" /etc/os-release
+  grep -q '^HEPHABUNTU=' /etc/os-release || echo "HEPHABUNTU=$UBUNTU_VERSION" >> /etc/os-release
+fi
+rec "pretty-name" INSTALLED "$PRETTY"
+
+# Faster headless/remote reboots: no GRUB menu delay.
+if [[ -f /etc/default/grub ]]; then
+  sed -i -E 's/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=0/' /etc/default/grub
+  grep -q '^GRUB_TIMEOUT=' /etc/default/grub || echo 'GRUB_TIMEOUT=0' >> /etc/default/grub
+  rec "grub-timeout-0" INSTALLED ""
+fi
+
+# Assets shipped in the repo root, when present (ISO build copies them in).
+for f in hu_wallpaper.png hu_logo.png; do
+  if [[ -f "$SRC/assets/$f" ]]; then
+    mkdir -p /usr/share/backgrounds/hephabuntu
+    cp "$SRC/assets/$f" "/usr/share/backgrounds/hephabuntu/$f" && rec "asset:$f" INSTALLED ""
+  fi
+done
+if [[ -f "$SRC/assets/fastfetch_ascii.txt" ]]; then
+  mkdir -p /usr/share/hephabuntu /etc/skel/.config/fastfetch
+  cp "$SRC/assets/fastfetch_ascii.txt" /usr/share/hephabuntu/fastfetch_ascii.txt
+  rec "fastfetch-ascii" INSTALLED "/usr/share/hephabuntu/fastfetch_ascii.txt"
+fi
+
+# ------------------------------------------------------------- remove snaps
+# README: "Stripped snapd, snap-store, and all default Snap packages."
+say "Removing snapd/snap-store and pinning snapd out"
+cat > /etc/apt/preferences.d/no-snap.pref <<'EOF'
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10
+EOF
+# Mozilla PPA Firefox .deb must win over the Ubuntu snap transitional package.
+cat > /etc/apt/preferences.d/mozilla-firefox.pref <<'EOF'
+Package: firefox
+Pin: origin ""
+Pin-Priority: 1001
+EOF
+apt-get update -y || true
+apt-get purge -y snapd snap-store firefox 2>/dev/null || true
+rm -rf /snap /var/lib/snapd /var/cache/snapd 2>/dev/null || true
+apt-mark hold snapd 2>/dev/null || true
+if dpkg -l snapd 2>/dev/null | grep -q '^ii'; then fail "snapd-removal" "still installed"; else rec "snapd-removal" INSTALLED ""; fi
+
+# --------------------------------------------------------------- repositories
+apt-get install -y software-properties-common gnupg ca-certificates curl git || fail "base-tools"
+for repo in universe multiverse restricted; do
+  add-apt-repository -y "$repo" >/dev/null 2>&1 || true
+done
+if [[ "$MAJOR" -ge 22 ]]; then
+  # Native apt Firefox (README) instead of the default Snap.
+  add-apt-repository -y ppa:mozillateam/ppa >/dev/null 2>&1 \
+    && rec "ppa:mozillateam" INSTALLED "" || skip "ppa:mozillateam" "PPA unavailable for $UBUNTU_VERSION"
+fi
+
+# ------------------------------------------------------------ apt(app) loops
+try_apt() { # name pkg...
+  local name="$1"; shift
+  for pkg in "$@"; do
+    if apt-get install -y "$pkg" >/dev/null 2>&1 && dpkg -s "$pkg" >/dev/null 2>&1; then
+      rec "$name:$pkg" INSTALLED ""; return 0
+    fi
+    say "  apt miss: $pkg"
+  done
+  skip "$name" "no working apt package for $pkg on Ubuntu $UBUNTU_VERSION"
+}
+
+apt-get update -y || true
+say "Base CLI (oh-my-zsh deps, fastfetch, ssh, ...)"
+for spec in \
+  "cli:curl curl" "cli:openssh-server openssh-server" "cli:zsh zsh" \
+  "cli:fastfetch fastfetch" "desktop:gnome-tweaks gnome-tweaks" \
+  "ext:burn-my-windows gnome-shell-extension-burn-my-windows" \
+  "ext:wobbly-windows gnome-shell-extension-wobbly-windows" \
+  "browser:firefox firefox"; do
+  # shellcheck disable=SC2086
+  try_apt $spec
+done
+[[ "$MAJOR" -ge 22 ]] && try_apt "browser:firefox-esr" firefox-esr || true
+if dpkg -s openssh-server >/dev/null 2>&1; then
+  systemctl enable ssh >/dev/null 2>&1 || systemctl enable openssh-server >/dev/null 2>&1 || true
+fi
+
+# ------------------------------------------------------ oh-my-zsh + p10k + fonts
+if [[ -d /etc/skel/.oh-my-zsh ]] || git clone --depth=1 -q https://github.com/ohmyzsh/ohmyzsh.git /etc/skel/.oh-my-zsh 2>/dev/null; then
+  rec "oh-my-zsh" INSTALLED "/etc/skel/.oh-my-zsh"
+  git clone --depth=1 -q https://github.com/romkatv/powerlevel10k.git /etc/skel/.oh-my-zsh/custom/themes/powerlevel10k 2>/dev/null \
+    && rec "powerlevel10k" INSTALLED "" || skip "powerlevel10k" "git clone failed"
+  [[ -f /etc/skel/.zshrc ]] || cp /etc/skel/.oh-my-zsh/templates/zshrc.zsh-template /etc/skel/.zshrc 2>/dev/null || true
+  sed -i 's/^ZSH_THEME=".*"/ZSH_THEME="powerlevel10k\/powerlevel10k"/' /etc/skel/.zshrc 2>/dev/null || true
+else
+  skip "oh-my-zsh" "git clone failed (network?)"
+fi
+try_apt "fonts:nerd-fonts" fonts-jetbrains-mono fonts-firacode fonts-hack-nerd fonts-nerd-fonts-hack 2>/dev/null || true
+
+# --------------------------------------------------------------------- Docker
+say "Docker (Engine + Compose; stack definitions in /opt/hephabuntu/stack)"
+docker_stack() {
+  mkdir -p "$OUT_DIR/stack" /srv/hephabuntu/{media,downloads,appdata}
+  cat > "$OUT_DIR/stack/compose.yaml" <<'EOF'
+# Hephabuntu media/AI stack — `docker compose up -d` then pull on first run.
+# qBittorrent+Gluetun: put your VPN provider settings in stack/.env first.
+services:
+  plex:      { image: lscr.io/linuxserver/plex:latest,       container_name: plex,      restart: unless-stopped, network_mode: host, volumes: ["/srv/hephabuntu/media:/media"] }
+  prowlarr:  { image: lscr.io/linuxserver/prowlarr:latest,   container_name: prowlarr,  restart: unless-stopped, ports: ["9696:9696"], volumes: ["/srv/hephabuntu/appdata/prowlarr:/config"] }
+  radarr:    { image: lscr.io/linuxserver/radarr:latest,     container_name: radarr,    restart: unless-stopped, ports: ["7878:7878"], volumes: ["/srv/hephabuntu/appdata/radarr:/config", "/srv/hephabuntu/media:/media", "/srv/hephabuntu/downloads:/downloads"] }
+  sonarr:    { image: lscr.io/linuxserver/sonarr:latest,     container_name: sonarr,    restart: unless-stopped, ports: ["8989:8989"], volumes: ["/srv/hephabuntu/appdata/sonarr:/config", "/srv/hephabuntu/media:/media", "/srv/hephabuntu/downloads:/downloads"] }
+  gluetun:   { image: qmcgaw/gluetun:latest,                 container_name: gluetun,   restart: unless-stopped, cap_add: [NET_ADMIN], ports: ["8080:8080"] }
+  qbittorrent: { image: lscr.io/linuxserver/qbittorrent:latest, container_name: qbittorrent, restart: unless-stopped, depends_on: [gluetun], network_mode: "service:gluetun", volumes: ["/srv/hephabuntu/downloads:/downloads"] }
+  open-webui: { image: ghcr.io/open-webui/open-webui:main,   container_name: open-webui, restart: unless-stopped, ports: ["3000:8080"], volumes: ["/srv/hephabuntu/appdata/open-webui:/app/backend/data"] }
+  searxng:   { image: searxng/searxng:latest,                container_name: searxng,   restart: unless-stopped, ports: ["8888:8080"], volumes: ["/srv/hephabuntu/appdata/searxng:/etc/searxng"] }
+EOF
+  rec "docker-stack:compose" INSTALLED "$OUT_DIR/stack/compose.yaml"
+}
+docker_stack
+if [[ "${INSTALL_DOCKER_DESKTOP:-0}" == 1 ]]; then
+  dekho_url="${DOCKER_DESKTOP_DEB_URL:-https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb}"
+  if curl -fsSL -o /tmp/docker-desktop.deb "$dekho_url" && apt-get install -y /tmp/docker-desktop.deb >/dev/null 2>&1; then
+    rec "docker-desktop" INSTALLED ""
+  else skip "docker-desktop" "deb install failed; Engine+Compose used"; fi
+fi
+if ! dpkg -s docker-ce >/dev/null 2>&1; then
+  # Docker CE apt repo (best effort per release), falling back to docker.io.
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o /etc/apt/keyrings/docker.asc 2>/dev/null \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(lsb_release -cs 2>/dev/null || echo $UBUNTU_VERSION) stable" > /etc/apt/sources.list.d/docker.list \
+    && apt-get update -y >/dev/null 2>&1 || true
+fi
+try_apt "docker:engine" docker-ce docker.io \
+  && { systemctl enable docker >/dev/null 2>&1 || true; id -u ubuntu >/dev/null 2>&1 && usermod -aG docker ubuntu 2>/dev/null || true; }
+
+# ---------------------------------------------------------------------- Steam
+dpkg --add-architecture i386 2>/dev/null || true
+apt-get update -y >/dev/null 2>&1 || true
+echo "steam steam/question select \"I agree\"" | debconf-set-selections 2>/dev/null || true
+try_apt "steam" steam-installer steam
+
+# ------------------------------------------------------------------ Emulation
+# ES-DE bundles emulators; each is attempted individually (best effort).
+try_apt "emu:pcsx2-ps2" pcsx2
+try_apt "emu:ppsspp-psp" ppsspp
+for emu in duckstation:ps1 xemu:ogxbox; do
+  name="${emu%%:*}"
+  if [[ -n "${!name:-}" ]]; then :; fi # placeholder for URL override below
+  skip "emu:$emu" "no apt package on Ubuntu $UBUNTU_VERSION; set ${name^^}_URL (see wiki)"
+done
+if [[ -n "${ESDE_URL:-}" ]]; then
+  curl -fsSL -o /opt/hephabuntu/ES-DE.AppImage "$ESDE_URL" && chmod +x /opt/hephabuntu/ES-DE.AppImage \
+    && rec "es-de" INSTALLED "$ESDE_URL" || skip "es-de" "download failed"
+else
+  skip "es-de" "no apt package; set ESDE_URL to the official ES-DE Linux build"
+fi
+skip "emu:xenia-xbox360" "manifest lists Xenia (Windows build); no Linux package attempted"
+
+# ------------------------------------------------------- AI / agent ecosystem
+# Sources for Strata/Hermes/OpenCode are not pinned in the README, so they are
+# command-overridable. AUTOMATIC1111/ComfyUI are cloned only on request
+# (GPU wheel installs are first-run work, documented in the wiki).
+[[ -n "${OPENCODE_INSTALL_CMD:-}" ]] && eval "$OPENCODE_INSTALL_CMD" >/dev/null 2>&1 \
+  && rec "opencode" INSTALLED "custom cmd" || skip "opencode" "set OPENCODE_INSTALL_CMD (e.g. curl -fsSL https://opencode.ai/install | bash)"
+[[ -n "${HERMES_INSTALL_CMD:-}" ]] && eval "$HERMES_INSTALL_CMD" >/dev/null 2>&1 \
+  && rec "hermes-agent" INSTALLED "custom cmd" || skip "hermes-agent" "set HERMES_INSTALL_CMD; upstream not pinned in README"
+[[ -n "${STRATA_INSTALL_CMD:-}" ]] && eval "$STRATA_INSTALL_CMD" >/dev/null 2>&1 \
+  && rec "strata" INSTALLED "custom cmd" || skip "strata" "set STRATA_INSTALL_CMD; upstream not pinned in README"
+if [[ "${INSTALL_AI_TOOLS:-0}" == 1 ]]; then
+  mkdir -p /opt/hephabuntu/ai
+  git clone --depth=1 -q https://github.com/comfyanonymous/ComfyUI /opt/hephabuntu/ai/ComfyUI 2>/dev/null \
+    && rec "comfyui" INSTALLED "clone only; install GPU reqs on first run" || skip "comfyui" "clone failed"
+  git clone --depth=1 -q https://github.com/AUTOMATIC1111/stable-diffusion-webui /opt/hephabuntu/ai/AUTOMATIC1111 2>/dev/null \
+    && rec "automatic1111" INSTALLED "clone only; install GPU reqs on first run" || skip "automatic1111" "clone failed"
+else
+  skip "comfyui" "INSTALL_AI_TOOLS=1 for clone; GPU deps are first-run (wiki)"
+  skip "automatic1111" "INSTALL_AI_TOOLS=1 for clone; GPU deps are first-run (wiki)"
+fi
+
+# --------------------------------------------------------------------- finish
+apt-get clean >/dev/null 2>&1 || true
+rm -rf /var/lib/apt/lists/* 2>/dev/null || true
+say "Done. Compatibility matrix: $MATRIX"
+cat "$MATRIX"
