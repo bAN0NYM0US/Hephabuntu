@@ -177,6 +177,8 @@ fi
 # Append kernel params to grub (linux lines) and isolinux (append lines).
 for cfg in "$TEST_DIR"/cfg/*; do
   [[ -f "$cfg" ]] || continue
+  # Point the stock preseed file= token at our seed file too.
+  sed -i 's|file=/cdrom/preseed/ubuntu\.seed|file=/cdrom/preseed/hephabuntu.seed|g' "$cfg"
   sed -i "/linux.*vmlinuz/ s|\$| $PARAMS|; /^ *append/ s|\$| $PARAMS|" "$cfg"
   # 'autoinstall' must be a kernel parameter (before ---), otherwise the
   # installer stops to ask for confirmation / never picks the config up.

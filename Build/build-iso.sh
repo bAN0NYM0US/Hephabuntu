@@ -382,7 +382,9 @@ fi
 for cfg in "$EXTRACT/boot/grub/grub.cfg" "$EXTRACT/isolinux/txt.cfg" "$EXTRACT/boot/grub/loopback.cfg"; do
   if [[ -f "$cfg" ]]; then
     chmod u+w "$cfg" "$(dirname "$cfg")" 2>/dev/null || true
-    sed -i "s/Ubuntu/Hephabuntu $MAJOR/g; s/ubuntu/Hephabuntu-$MAJOR/g" "$cfg" || true
+    # Capitalized titles only: lowercase 'ubuntu' occurs in paths/kernel
+    # tokens (e.g. file=/cdrom/preseed/ubuntu.seed) that must not change.
+    sed -i "s/Ubuntu/Hephabuntu $MAJOR/g" "$cfg" || true
   fi
 done
 
