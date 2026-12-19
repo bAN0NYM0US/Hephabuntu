@@ -45,7 +45,9 @@ committed to git.
    BIOS/UEFI boot entries. Legacy ISOs replace `filesystem.squashfs`;
    layered ISOs use Cubic's scheme — the customized root becomes the new
    `minimal.squashfs`, `minimal.standard.squashfs` becomes a symlink to
-   it, and the live layer carries over untouched. The dpkg manifest, its
+   it, and the live layer is rebuilt with snapd's files snapshotted into
+   it (the live installer is a snap and needs snapd; the installed
+   system itself stays snap-free). The dpkg manifest, its
    size, and boot-menu labels are regenerated either way.
 4. `customize.sh` logs every app as `INSTALLED`/`SKIPPED`/`FAILED` to
    `/opt/hephabuntu/compatibility.tsv` in the image — best-effort per

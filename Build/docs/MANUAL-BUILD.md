@@ -126,7 +126,13 @@ untouched (this is the scheme Cubic uses). Step 2 above therefore reads
 `unsquashfs minimal.squashfs` then `unsquashfs minimal.standard.squashfs`
 into the same `rootfs`, step 4's `-map` targets
 `/casper/minimal.squashfs`, with `-rm` for each dropped layer file and
-`-lns minimal.squashfs /casper/minimal.standard.squashfs`.
+`-lns minimal.squashfs /casper/minimal.standard.squashfs`. One extra
+step for layered images: the live installer is a snap, so before purging
+snapd from the installed root, copy snapd's package files (from
+`/var/lib/dpkg/info/snapd.list`) and `/var/lib/snapd/seed` into the
+extracted live-layer rootfs, and re-squash that as the replacement
+`minimal.standard.live.squashfs` — snapd then exists only in the live
+session, never in the installed system.
 
 This preserves the stock bootloader/UEFI entries and replaces only the
 live-filesystem payload — the result boots and installs like the stock ISO.

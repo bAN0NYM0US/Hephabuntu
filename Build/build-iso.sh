@@ -89,15 +89,16 @@ docker_wrap() { # docker_wrap <bash -c payload; /build/rootfs is the rootfs>
 case "$METHOD" in
   docker) docker run --rm --privileged -v "$WORK_ROOT:/work" "$HELPER_IMAGE" rm -rf \
       "/work/extract-$MAJOR/rootfs" "/work/extract-$MAJOR/iso" \
-      "/work/extract-$MAJOR/new-squashfs.img" "/work/extract-$MAJOR/minimal.squashfs.new" \
+      "/work/extract-$MAJOR/new-squashfs.img" "/work/extract-$MAJOR/minimal.squashfs.new" "/work/extract-$MAJOR/minimal.standard.live.squashfs.new" "/work/extract-$MAJOR/live-rootfs" \
       "/work/extract-$MAJOR/filesystem.manifest" "/work/extract-$MAJOR/filesystem.size" 2>/dev/null || true ;;
-  sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
-  *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
+  sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/minimal.standard.live.squashfs.new" "$WORK/live-rootfs" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
+  *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/minimal.standard.live.squashfs.new" "$WORK/live-rootfs" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
 esac
 # Read-only ISO extracts (444/555) defeat container-side rm under Docker
 # Desktop uid mapping; as their host owner, chmod+rm always works.
 chmod -R u+w "$EXTRACT" "$ROOTFS" 2>/dev/null || true
 rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" \
+       "$WORK/minimal.standard.live.squashfs.new" "$WORK/live-rootfs" \
        "$WORK/filesystem.manifest" "$WORK/filesystem.size" 2>/dev/null || true
 mkdir -p "$EXTRACT" "$ROOTFS"
 
@@ -179,6 +180,39 @@ else
   fi
 fi
 
+# Layered ISOs: the installer in the live session is a snap
+# (ubuntu-desktop-bootstrap), so snapd must exist in the LIVE layer
+# even though customize.sh purges it from the installed root. Snapshot
+# the stock snapd package files + seed into the live rootfs now,
+# before customization removes them from the installed root.
+if [[ "$LAYOUT" == layered && "$METHOD" == docker ]]; then
+  echo "-- snapshotting snapd into live layer (docker)"
+  docker_wrap "
+    unsquashfs -f -ignore-errors -d /build/live-rootfs /work/extract-$MAJOR/iso/casper/minimal.standard.live.squashfs || true
+    if [ -f /build/rootfs/var/lib/dpkg/info/snapd.list ]; then
+      while IFS= read -r p; do
+        [ -e \"/build/rootfs\$p\" ] || [ -L \"/build/rootfs\$p\" ] || continue
+        mkdir -p \"/build/live-rootfs\$(dirname \"\$p\")\"
+        cp -a \"/build/rootfs\$p\" \"/build/live-rootfs\$p\" || true
+      done < /build/rootfs/var/lib/dpkg/info/snapd.list
+    fi
+    [ -d /build/rootfs/var/lib/snapd/seed ] && cp -a /build/rootfs/var/lib/snapd/seed /build/live-rootfs/var/lib/snapd/ || true
+    test -x /build/live-rootfs/usr/bin/snap
+  "
+elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
+  echo "-- snapshotting snapd into live layer (sudo)"
+  mkdir -p "$WORK/live-rootfs"
+  sudo unsquashfs -f -ignore-errors -d "$WORK/live-rootfs" "$EXTRACT/casper/minimal.standard.live.squashfs" >/dev/null || true
+  if [[ -f "$ROOTFS/var/lib/dpkg/info/snapd.list" ]]; then
+    while IFS= read -r p; do
+      [[ -e "$ROOTFS$p" || -L "$ROOTFS$p" ]] || continue
+      sudo mkdir -p "$WORK/live-rootfs$(dirname "$p")"
+      sudo cp -a "$ROOTFS$p" "$WORK/live-rootfs$p" || true
+    done < "$ROOTFS/var/lib/dpkg/info/snapd.list"
+  fi
+  [[ -d "$ROOTFS/var/lib/snapd/seed" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed" "$WORK/live-rootfs/var/lib/snapd/" || true
+fi
+
 # ------------------------------------------------------------------ customize
 echo "-- customizing rootfs (this is the long step)"
 CUSTOMIZE_ENV="UBUNTU_VERSION=$VERSION HEPHABUNTU_CHROOT_SRC=/tmp/hephabuntu-build \
@@ -234,6 +268,7 @@ if [[ "$METHOD" == docker ]]; then
     chroot /build/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
     du -sb /build/rootfs | awk '{print \$1}' > /work/extract-$MAJOR/filesystem.size
     mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress -e proc sys
+    [ ! -d /build/live-rootfs ] || mksquashfs /build/live-rootfs /work/extract-$MAJOR/minimal.standard.live.squashfs.new -noappend -comp xz -b 1048576 -no-progress -e proc sys
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
@@ -248,6 +283,9 @@ else
   SNAP bash -c "du -sb '$ROOTFS' | awk '{print \$1}' > '$WORK/filesystem.size'" || echo 0 > "$WORK/filesystem.size"
   if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys
   else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys; fi
+  if [[ "$LAYOUT" == layered && "$METHOD" == sudo && -d "$WORK/live-rootfs" ]]; then
+    sudo mksquashfs "$WORK/live-rootfs" "$WORK/minimal.standard.live.squashfs.new" -noappend -comp xz -b 1048576 -no-progress -e proc sys
+  fi
 fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
 [[ -s "$WORK/filesystem.size" ]] || echo 0 > "$WORK/filesystem.size"
@@ -275,14 +313,18 @@ if [[ "$LAYOUT" == layered ]]; then
   for f in "$EXTRACT"/casper/minimal*; do
     [[ -f "$f" ]] || continue
     case "$(basename "$f")" in
-      minimal.standard.live.squashfs|minimal.standard.live.manifest) ;;
+      minimal.standard.live.manifest) ;;
+      minimal.standard.live.squashfs) [[ "$METHOD" != unshare ]] && RMPATHS+=( "/casper/$(basename "$f")" ) ;;
       *) RMPATHS+=( "/casper/$(basename "$f")" ) ;;
     esac
   done
   XARGS=( -boot_image isolinux keep -- -boot_image any replay -- )
   [[ ${#RMPATHS[@]} -gt 0 ]] && XARGS+=( -rm "${RMPATHS[@]}" -- )
+  LIVEMAP=()
+  [[ "$METHOD" != unshare ]] && LIVEMAP=( -map "$WORK/minimal.standard.live.squashfs.new" /casper/minimal.standard.live.squashfs )
   XARGS+=( "${BOOTMAPS[@]}"
            -map "$PACK_IMG" /casper/minimal.squashfs
+           "${LIVEMAP[@]}"
            -lns minimal.squashfs /casper/minimal.standard.squashfs
            -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
            -map "$WORK/filesystem.size" /casper/filesystem.size
