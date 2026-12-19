@@ -192,6 +192,9 @@ if [[ "$METHOD" == docker ]]; then
     mount --bind /dev /build/rootfs/dev
     cp /etc/resolv.conf /build/rootfs/etc/resolv.conf
     chroot /build/rootfs /usr/bin/env $CUSTOMIZE_ENV STRATA_INSTALL_CMD='${STRATA_INSTALL_CMD:-}' HERMES_INSTALL_CMD='${HERMES_INSTALL_CMD:-}' OPENCODE_INSTALL_CMD='${OPENCODE_INSTALL_CMD:-}' /bin/bash /tmp/hephabuntu-build/customize.sh
+    umount -R /build/rootfs/dev 2>/dev/null || true
+    umount /build/rootfs/sys 2>/dev/null || true
+    umount /build/rootfs/proc 2>/dev/null || true
   " 2>&1 | tee "$WORK_ROOT/output/hephabuntu-$VERSION-customize.log"
 elif [[ "$METHOD" == sudo ]]; then
   sudo cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
@@ -222,12 +225,15 @@ PACK_IMG="$WORK/new-squashfs.img"
 if [[ "$METHOD" == docker ]]; then
   docker_wrap "
     set -e
+    umount -R /build/rootfs/dev 2>/dev/null || true
+    umount /build/rootfs/sys 2>/dev/null || true
+    umount /build/rootfs/proc 2>/dev/null || true
     rm -rf /build/rootfs/tmp/hephabuntu-build
     rm -f /build/rootfs/etc/resolv.conf
     ln -s ../run/systemd/resolve/stub-resolv.conf /build/rootfs/etc/resolv.conf
     chroot /build/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
     du -sb /build/rootfs | awk '{print $1}' > /work/extract-$MAJOR/filesystem.size
-    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -force -noappend -comp xz -b 1048576 -no-progress
+    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress -e proc sys dev
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
@@ -240,8 +246,8 @@ else
   fi
   SNAP bash -c "chroot '$ROOTFS' dpkg-query -W -f='\${binary:Package} \${Version}\n' > '$WORK/filesystem.manifest' || true"
   SNAP bash -c "du -sb '$ROOTFS' | awk '{print \$1}' > '$WORK/filesystem.size'" || echo 0 > "$WORK/filesystem.size"
-  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -force -noappend -comp xz -b 1048576 -no-progress
-  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -force -noappend -comp xz -b 1048576 -no-progress; fi
+  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys dev
+  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys dev; fi
 fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
 [[ -s "$WORK/filesystem.size" ]] || echo 0 > "$WORK/filesystem.size"

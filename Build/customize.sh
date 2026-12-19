@@ -87,6 +87,14 @@ Package: firefox
 Pin: origin ""
 Pin-Priority: 1001
 EOF
+# Drop the install-media apt source, or every later apt run warns/errors
+# on a non-existent /cdrom (present as cdrom.sources on layered images).
+if [[ -f /etc/apt/sources.list.d/cdrom.sources ]]; then
+  rm -f /etc/apt/sources.list.d/cdrom.sources
+  rec "cdrom-source-removal" INSTALLED ""
+fi
+sed -i '/cdrom/d' /etc/apt/sources.list 2>/dev/null || true
+for f in /etc/apt/sources.list.d/*.list; do [[ -f "$f" ]] && sed -i '/cdrom/d' "$f" || true; done
 apt-get update -y || true
 apt-get purge -y snapd snap-store firefox 2>/dev/null || true
 rm -rf /snap /var/lib/snapd /var/cache/snapd 2>/dev/null || true
