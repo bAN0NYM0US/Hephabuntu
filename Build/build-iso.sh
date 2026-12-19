@@ -76,10 +76,10 @@ docker_wrap() { # docker_wrap <bash -c payload using /work/...>
 case "$METHOD" in
   docker) docker run --rm -v "$WORK_ROOT:/work" "$HELPER_IMAGE" rm -rf \
       "/work/extract-$MAJOR/rootfs" "/work/extract-$MAJOR/iso" \
-      "/work/extract-$MAJOR/new-squashfs.img" \
+      "/work/extract-$MAJOR/new-squashfs.img" "/work/extract-$MAJOR/minimal.squashfs.new" \
       "/work/extract-$MAJOR/filesystem.manifest" "/work/extract-$MAJOR/filesystem.size" ;;
-  sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
-  *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
+  sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
+  *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
 esac
 mkdir -p "$EXTRACT" "$ROOTFS"
 
@@ -87,14 +87,36 @@ mkdir -p "$EXTRACT" "$ROOTFS"
 echo "-- extracting ISO"
 xorriso -osirrox on -indev "$STOCK_ISO" -extract / "$EXTRACT" >/dev/null 2>&1
 
+# Casper layout: legacy ISOs (<=22.04) carry one filesystem.squashfs;
+# newer ISOs (24.04+) carry layered minimal/standard/live squashfs images
+# described by casper/install-sources.yaml. For layered images we follow
+# Cubic's proven scheme: the customized root is minimal+standard merged
+# (the installed system, without the live layer), packed as the new
+# minimal.squashfs, with minimal.standard.squashfs replaced by a symlink
+# to it; the live layer is carried over untouched.
+if [[ -f "$EXTRACT/casper/filesystem.squashfs" ]]; then
+  LAYOUT=legacy; LAYER_IMGS=("$EXTRACT/casper/filesystem.squashfs")
+elif [[ -f "$EXTRACT/casper/minimal.squashfs" && -f "$EXTRACT/casper/minimal.standard.squashfs" ]]; then
+  LAYOUT=layered; LAYER_IMGS=("$EXTRACT/casper/minimal.squashfs" "$EXTRACT/casper/minimal.standard.squashfs")
+else
+  echo "ERROR: unknown casper layout in $ISO_FILE:" >&2; ls "$EXTRACT/casper" >&2; exit 1
+fi
+echo "-- casper layout: $LAYOUT (${#LAYER_IMGS[@]} image(s) merged into the customized root)"
+
 if [[ "$METHOD" == docker ]]; then
   echo "-- unsquashfs (docker, preserves ownership)"
-  docker_wrap "unsquashfs -f -d /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/iso/casper/filesystem.squashfs"
+  MERGE_CMD="set -e"
+  for img in "${LAYER_IMGS[@]}"; do
+    MERGE_CMD+="; unsquashfs -f -d /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/iso/casper/$(basename "$img")"
+  done
+  docker_wrap "$MERGE_CMD"
 else
   echo "-- unsquashfs"
-  if [[ "$METHOD" == sudo ]]; then sudo unsquashfs -f -d "$ROOTFS" "$EXTRACT/casper/filesystem.squashfs" >/dev/null
-  else unshare -rm unsquashfs -f -d "$ROOTFS" "$EXTRACT/casper/filesystem.squashfs" >/dev/null 2>&1 \
-         || unsquashfs -f -d "$ROOTFS" "$EXTRACT/casper/filesystem.squashfs" >/dev/null; fi
+  for img in "${LAYER_IMGS[@]}"; do
+    if [[ "$METHOD" == sudo ]]; then sudo unsquashfs -f -d "$ROOTFS" "$img" >/dev/null
+    else unshare -rm unsquashfs -f -d "$ROOTFS" "$img" >/dev/null 2>&1 \
+           || unsquashfs -f -d "$ROOTFS" "$img" >/dev/null; fi
+  done
 fi
 
 # Copy the customization payload + repo assets into the rootfs.
@@ -161,19 +183,31 @@ done
 
 # ---------------------------------------------------------------------- pack
 echo "-- re-squashing"
+PACK_IMG="$WORK/new-squashfs.img"
+[[ "$LAYOUT" == layered ]] && PACK_IMG="$WORK/minimal.squashfs.new"
 if [[ "$METHOD" == docker ]]; then
   docker_wrap "
     set -e
+    rm -rf /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build
+    rm -f /work/extract-$MAJOR/rootfs/etc/resolv.conf
+    ln -s ../run/systemd/resolve/stub-resolv.conf /work/extract-$MAJOR/rootfs/etc/resolv.conf
     chroot /work/extract-$MAJOR/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
     du -sb /work/extract-$MAJOR/rootfs | awk '{print $1}' > /work/extract-$MAJOR/filesystem.size
-    mksquashfs /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/new-squashfs.img -noappend -comp xz -b 1048576 -no-progress
+    mksquashfs /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -force -noappend -comp xz -b 1048576 -no-progress
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
+  if [[ "$METHOD" == sudo ]]; then
+    sudo rm -rf "$ROOTFS/tmp/hephabuntu-build"
+    sudo rm -f "$ROOTFS/etc/resolv.conf"
+    sudo ln -s ../run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
+  else
+    unshare -rm bash -c "rm -rf '$ROOTFS/tmp/hephabuntu-build'; rm -f '$ROOTFS/etc/resolv.conf'; ln -s ../run/systemd/resolve/stub-resolv.conf '$ROOTFS/etc/resolv.conf'" 2>/dev/null || true
+  fi
   SNAP bash -c "chroot '$ROOTFS' dpkg-query -W -f='\${binary:Package} \${Version}\n' > '$WORK/filesystem.manifest' || true"
   SNAP bash -c "du -sb '$ROOTFS' | awk '{print \$1}' > '$WORK/filesystem.size'" || echo 0 > "$WORK/filesystem.size"
-  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$WORK/new-squashfs.img" -noappend -comp xz -b 1048576 -no-progress
-  else unshare -rm mksquashfs "$ROOTFS" "$WORK/new-squashfs.img" -noappend -comp xz -b 1048576 -no-progress; fi
+  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -force -noappend -comp xz -b 1048576 -no-progress
+  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -force -noappend -comp xz -b 1048576 -no-progress; fi
 fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
 [[ -s "$WORK/filesystem.size" ]] || echo 0 > "$WORK/filesystem.size"
@@ -185,15 +219,39 @@ done
 
 # -------------------------------------------------------------------- repack
 echo "-- repacking ISO (xorriso modify-in-place preserves boot entries)"
-MAPS=( -map "$WORK/new-squashfs.img" /casper/filesystem.squashfs
-       -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
-       -map "$WORK/filesystem.size" /casper/filesystem.size )
-[[ -f "$EXTRACT/boot/grub/grub.cfg" ]] && MAPS+=( -map "$EXTRACT/boot/grub/grub.cfg" /boot/grub/grub.cfg )
-[[ -f "$EXTRACT/isolinux/txt.cfg" ]] && MAPS+=( -map "$EXTRACT/isolinux/txt.cfg" /isolinux/txt.cfg )
+[[ -f "$EXTRACT/boot/grub/grub.cfg" ]] && BOOTMAPS=( -map "$EXTRACT/boot/grub/grub.cfg" /boot/grub/grub.cfg ) || BOOTMAPS=()
+[[ -f "$EXTRACT/isolinux/txt.cfg" ]] && BOOTMAPS+=( -map "$EXTRACT/isolinux/txt.cfg" /isolinux/txt.cfg )
 rm -f "$OUT_ISO"
-xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" \
-  -boot_image isolinux system keep -boot_image any replay \
-  "${MAPS[@]}" -commit 2>&1 | tail -5
+if [[ "$LAYOUT" == layered ]]; then
+  # Cubic-style layering: new minimal.squashfs = customized installed root,
+  # minimal.standard.squashfs -> symlink to it, live layer + its manifest
+  # carried over, all other layer/language/enhanced images dropped.
+  RMARGS=()
+  for f in "$EXTRACT"/casper/minimal*; do
+    [[ -f "$f" ]] || continue
+    case "$(basename "$f")" in
+      minimal.standard.live.squashfs|minimal.standard.live.manifest) ;;
+      *) RMARGS+=( -rm "/casper/$(basename "$f")" ) ;;
+    esac
+  done
+  xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" \
+    -boot_image isolinux system keep -boot_image any replay \
+    "${RMARGS[@]}" "${BOOTMAPS[@]}" \
+    -map "$PACK_IMG" /casper/minimal.squashfs \
+    -lns minimal.squashfs /casper/minimal.standard.squashfs \
+    -map "$WORK/filesystem.manifest" /casper/filesystem.manifest \
+    -map "$WORK/filesystem.size" /casper/filesystem.size \
+    -commit 2>&1 | tail -5
+else
+  MAPS=( -map "$PACK_IMG" /casper/filesystem.squashfs
+         -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
+         -map "$WORK/filesystem.size" /casper/filesystem.size )
+  # A stale signature for the replaced image must not ship.
+  [[ -f "$EXTRACT/casper/filesystem.squashfs.gpg" ]] && MAPS=( -rm /casper/filesystem.squashfs.gpg "${MAPS[@]}" )
+  xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" \
+    -boot_image isolinux system keep -boot_image any replay \
+    "${MAPS[@]}" "${BOOTMAPS[@]}" -commit 2>&1 | tail -5
+fi
 
 ( cd "$WORK_ROOT/output" && sha256sum "$(basename "$OUT_ISO")" > "$(basename "$OUT_ISO").sha256" )
 ls -lh "$OUT_ISO"
