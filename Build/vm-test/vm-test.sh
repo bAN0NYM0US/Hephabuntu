@@ -82,7 +82,6 @@ if [[ "$MAJOR" -ge 24 ]]; then
     cat <<YAML
 autoinstall:
   version: 1
-  source: {id: ubuntu-desktop}
   locale: en_US.UTF-8
   keyboard: {layout: us}
   identity: {hostname: hephabuntu-$MAJOR, username: ubuntu, password: "$HASH"}

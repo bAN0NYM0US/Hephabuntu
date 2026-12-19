@@ -343,6 +343,41 @@ fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
 [[ -s "$WORK/filesystem.size" ]] || echo 0 > "$WORK/filesystem.size"
 
+# Layered ISOs: replace install-sources.yaml with a single-source config
+# based on the minimal source (Cubic's approach). Keeping the stock file
+# makes the installer pick the enhanced-secureboot variation, whose
+# fsimage we deliberately do not ship.
+if [[ "$LAYOUT" == layered ]]; then
+  echo "-- rewriting install-sources.yaml (single minimal source)"
+  if python3 -c 'import yaml' 2>/dev/null; then
+    python3 - "$EXTRACT/casper/install-sources.yaml" "$WORK/install-sources.yaml" "$WORK/filesystem.size" "Hephabuntu $MAJOR" <<'PY'
+import sys, yaml
+src, dst, sizefile, pretty = sys.argv[1:5]
+with open(src) as f:
+    data = yaml.safe_load(f)
+sources = data["sources"] if isinstance(data, dict) else data
+minimal = next((s for s in sources if s.get("path") == "minimal.squashfs"), sources[0])
+new = {
+    "default": True,
+    "description": {"en": pretty},
+    "id": minimal.get("id", "ubuntu-desktop-minimal"),
+    "locale_support": "none",
+    "name": {"en": pretty},
+    "path": "minimal.squashfs",
+    "size": int(open(sizefile).read().strip()),
+    "type": minimal.get("type", "fsimage-layered"),
+    "variant": minimal.get("variant", "desktop"),
+}
+out = dict(data, sources=[new]) if isinstance(data, dict) else [new]
+with open(dst, "w") as f:
+    yaml.safe_dump(out, f, sort_keys=False)
+PY
+  else
+    echo "   WARN: python3-yaml unavailable, keeping stock install-sources.yaml" >&2
+    cp "$EXTRACT/casper/install-sources.yaml" "$WORK/install-sources.yaml"
+  fi
+fi
+
 # Boot-menu labels: Ubuntu -> Hephabuntu XX (best effort, per-ISO layout).
 for cfg in "$EXTRACT/boot/grub/grub.cfg" "$EXTRACT/isolinux/txt.cfg" "$EXTRACT/boot/grub/loopback.cfg"; do
   if [[ -f "$cfg" ]]; then
@@ -381,6 +416,7 @@ if [[ "$LAYOUT" == layered ]]; then
            -lns minimal.squashfs /casper/minimal.standard.squashfs
            -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
            -map "$WORK/filesystem.size" /casper/filesystem.size
+           -map "$WORK/install-sources.yaml" /casper/install-sources.yaml
            -commit )
   xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" "${XARGS[@]}" 2>&1 | tail -5
 else
