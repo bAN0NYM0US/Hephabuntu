@@ -177,7 +177,7 @@ fi
 # Append kernel params to grub (linux lines) and isolinux (append lines).
 for cfg in "$TEST_DIR"/cfg/*; do
   [[ -f "$cfg" ]] || continue
-  sed -i "/linux.*vmlinuz/ s/\$/ $PARAMS/; /^ *append/ s/\$/ $PARAMS/" "$cfg"
+  sed -i "/linux.*vmlinuz/ s|\$| $PARAMS|; /^ *append/ s|\$| $PARAMS|" "$cfg"
   # 'autoinstall' must be a kernel parameter (before ---), otherwise the
   # installer stops to ask for confirmation / never picks the config up.
   [[ -n "${BEFORE:-}" ]] && sed -i "/linux.*vmlinuz/ s|---|$BEFORE ---|" "$cfg" || true

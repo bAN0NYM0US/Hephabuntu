@@ -155,6 +155,16 @@ done
 if [[ "$MAJOR" -ge 22 ]] && ! dpkg -s firefox >/dev/null 2>&1; then
   try_apt "browser:firefox-esr" firefox-esr || true
 fi
+# fastfetch only entered the Ubuntu archive recently (absent on <=24.04);
+# fall back to the upstream .deb where apt has no package.
+if ! dpkg -s fastfetch >/dev/null 2>&1; then
+  ff_url="${FASTFETCH_DEB_URL:-https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-amd64.deb}"
+  if curl -fsSL -o /tmp/fastfetch.deb "$ff_url" && apt-get install -y /tmp/fastfetch.deb >/dev/null 2>&1 && dpkg -s fastfetch >/dev/null 2>&1; then
+    rec "cli:fastfetch:deb" INSTALLED "$ff_url"
+  else
+    skip "cli:fastfetch:deb" "upstream .deb download/install failed"
+  fi
+fi
 if dpkg -s openssh-server >/dev/null 2>&1; then
   systemctl enable ssh >/dev/null 2>&1 || systemctl enable openssh-server >/dev/null 2>&1 || true
 fi
