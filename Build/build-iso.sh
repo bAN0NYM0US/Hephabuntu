@@ -213,6 +213,12 @@ if [[ "$LAYOUT" == layered && "$METHOD" == docker ]]; then
     # snapd from the installed root, so copy the blobs into the live layer.
     mkdir -p /build/live-rootfs/var/lib/snapd/snaps
     [ -d /build/rootfs/var/lib/snapd/snaps ] && cp -a /build/rootfs/var/lib/snapd/snaps/. /build/live-rootfs/var/lib/snapd/snaps/ || true
+    # /snap mountpoints and current->rev symlinks live only in the base
+    # layer (customize removes /snap from the installed root); snap
+    # binaries resolve their ELF interpreter through
+    # /snap/core24/current/lib64/ld-linux, so copy the whole tree in.
+    mkdir -p /build/live-rootfs/snap
+    [ -d /build/rootfs/snap ] && cp -a /build/rootfs/snap/. /build/live-rootfs/snap/ || true
     # Merge snap blobs/assertions only: the live seed.yaml (which lists
     # the installer snap) must never be overwritten by the base seed.yaml.
     mkdir -p /build/live-rootfs/var/lib/snapd/seed/snaps /build/live-rootfs/var/lib/snapd/seed/assertions
@@ -246,6 +252,8 @@ elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
   done
   sudo mkdir -p "$WORK/live-rootfs/var/lib/snapd/snaps"
   [[ -d "$ROOTFS/var/lib/snapd/snaps" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/snaps/." "$WORK/live-rootfs/var/lib/snapd/snaps/" || true
+  sudo mkdir -p "$WORK/live-rootfs/snap"
+  [[ -d "$ROOTFS/snap" ]] && sudo cp -a "$ROOTFS/snap/." "$WORK/live-rootfs/snap/" || true
   sudo mkdir -p "$WORK/live-rootfs/var/lib/snapd/seed/snaps" "$WORK/live-rootfs/var/lib/snapd/seed/assertions"
   [[ -d "$ROOTFS/var/lib/snapd/seed/snaps" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/snaps/." "$WORK/live-rootfs/var/lib/snapd/seed/snaps/" || true
   [[ -d "$ROOTFS/var/lib/snapd/seed/assertions" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/assertions/." "$WORK/live-rootfs/var/lib/snapd/seed/assertions/" || true
