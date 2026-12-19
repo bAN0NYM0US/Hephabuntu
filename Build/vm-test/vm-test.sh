@@ -38,19 +38,34 @@ qemu_pid=""
 cleanup() { [[ -n "$qemu_pid" ]] && kill "$qemu_pid" 2>/dev/null; wait "$qemu_pid" 2>/dev/null; }
 trap cleanup EXIT
 
-start_qemu() { # <iso> [extra cdrom seed iso]
+start_qemu() { # <iso> [extra cdrom seed iso] [noreboot]
   truncate -s 40G "$DISK" 2>/dev/null || true
   : > "$SERIAL"
-  local seed_drive=()
+  local seed_drive=() noreboot=()
   [[ -n "${2:-}" ]] && seed_drive=(-drive "file=$2,format=raw,if=ide,index=3,readonly=on,media=cdrom")
+  [[ "${3:-}" == noreboot ]] && noreboot=(-no-reboot)
   qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot order=dc \
-    -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
+    -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" "${noreboot[@]}" \
     -drive "file=$ISO_ACTUAL,format=raw,if=ide,index=2,readonly=on,media=cdrom" "${seed_drive[@]}" \
     -drive "file=$DISK,format=raw,if=ide,index=0" \
     -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
     -display none -serial "file:$SERIAL" &
   qemu_pid=$!
   sleep 2; kill -0 "$qemu_pid" 2>/dev/null || { echo "QEMU died at startup; see $SERIAL" >&2; tail -20 "$SERIAL"; exit 1; }
+}
+
+# Phase 2: boot the installed system from disk alone. SeaBIOS with the
+# ISO attached prefers the CD over the disk's GRUB even with
+# `-boot order=dc`, so the installed boot must not have CDs attached.
+start_qemu_installed() {
+  : > "$SERIAL.installed"
+  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot c \
+    -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
+    -drive "file=$DISK,format=raw,if=ide,index=0" \
+    -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
+    -display none -serial "file:$SERIAL.installed" &
+  qemu_pid=$!
+  sleep 2; kill -0 "$qemu_pid" 2>/dev/null || { echo "QEMU died at installed-boot startup; see $SERIAL.installed" >&2; exit 1; }
 }
 
 # ---------------------------------------------------------------- live mode
@@ -173,12 +188,26 @@ xorriso -indev "$ISO" -outdev "$WORK_ISO" -boot_image isolinux keep -- -boot_ima
   "${MAPS[@]}" -commit >/dev/null 2>&1 || { echo "failed to build test ISO" >&2; exit 1; }
 ISO_ACTUAL="$WORK_ISO"
 
-start_qemu "$WORK_ISO" "$SEED_ISO"
-echo "Waiting up to ${VM_TIMEOUT:-1800}s for SSH on 127.0.0.1:2222 ..."
+start_qemu "$WORK_ISO" "$SEED_ISO" noreboot
+echo "Waiting up to ${VM_TIMEOUT:-1800}s for install + SSH on 127.0.0.1:2222 ..."
 deadline=$(( $(date +%s) + ${VM_TIMEOUT:-1800} ))
+phase=install
 until ssh_guest true 2>/dev/null; do
-  kill -0 "$qemu_pid" 2>/dev/null || { echo "FAIL: QEMU exited during install; serial tail:"; tail -30 "$SERIAL"; exit 1; }
-  [[ $(date +%s) -lt $deadline ]] || { echo "FAIL: SSH never came up; serial tail:"; tail -30 "$SERIAL"; exit 1; }
+  if ! kill -0 "$qemu_pid" 2>/dev/null; then
+    wait "$qemu_pid" 2>/dev/null; qemu_pid=""
+    if [[ "$phase" == install ]]; then
+      echo "Installer finished and rebooted (QEMU exited); booting installed system from disk"
+      phase=installed
+      start_qemu_installed
+      continue
+    fi
+    echo "FAIL: QEMU exited during installed boot; serial tail:"; tail -30 "$SERIAL.installed"; exit 1
+  fi
+  if [[ $(date +%s) -ge $deadline ]]; then
+    echo "FAIL: SSH never came up (phase=$phase); serial tail:"
+    tail -30 "$SERIAL"; [[ "$phase" == installed ]] && tail -30 "$SERIAL.installed"
+    exit 1
+  fi
   sleep 10
 done
 echo "SSH up — giving cloud-init/services a moment, then smoke test"
