@@ -52,6 +52,21 @@ namespaces (`--method unshare`). See the wiki page *Building the ISO*.
 | `docs/COMPATIBILITY.md` | Per-version app availability expectations |
 | `wiki/` | Source of the GitHub Wiki pages (pushed to the `.wiki.git` repo) |
 
+## Publishing the wiki
+
+GitHub wikis are a separate git repository (`<repo>.wiki.git`); the pages
+in `wiki/` here are its source. After `gh auth login` works:
+
+```bash
+git clone https://github.com/bAN0NYM0US/Hephabuntu.wiki.git /tmp/hephabuntu-wiki
+cp Build/wiki/*.md /tmp/hephabuntu-wiki/
+cd /tmp/hephabuntu-wiki && git add -A && git commit -m "Hephabuntu wiki" && git push
+```
+
+(If the wiki is still empty, `git clone` of the `.wiki.git` URL works and
+the first push creates it, provided the wiki feature is enabled in the
+repo settings.)
+
 Build artifacts (stock ISOs, extracted trees, output ISOs, VM disks) live in
 `../Hephabuntu-build-work/` by default — override with `HEPHABUNTU_WORK` —
 and are covered by `.gitignore`. They are never committed; finished ISOs are
