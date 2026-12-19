@@ -96,10 +96,14 @@ fi
 sed -i '/cdrom/d' /etc/apt/sources.list 2>/dev/null || true
 for f in /etc/apt/sources.list.d/*.list; do [[ -f "$f" ]] && sed -i '/cdrom/d' "$f" || true; done
 apt-get update -y || true
-apt-get purge -y snapd snap-store firefox 2>/dev/null || true
+# Stock images ship snapd already held; unhold first or apt refuses to touch it.
+apt-mark unhold snapd 2>/dev/null || true
+apt-get purge -y snapd || true
+apt-get purge -y snap-store || true
+apt-get purge -y firefox || true
 rm -rf /snap /var/lib/snapd /var/cache/snapd 2>/dev/null || true
 apt-mark hold snapd 2>/dev/null || true
-if dpkg -l snapd 2>/dev/null | grep -q '^ii'; then fail "snapd-removal" "still installed"; else rec "snapd-removal" INSTALLED ""; fi
+say "snapd installed after initial purge: $(dpkg -s snapd >/dev/null 2>&1 && echo yes || echo no) (final pass at end of script re-verifies)"
 
 # --------------------------------------------------------------- repositories
 apt-get install -y software-properties-common gnupg ca-certificates curl git || fail "base-tools"
@@ -135,7 +139,9 @@ for spec in \
   # shellcheck disable=SC2086
   try_apt $spec
 done
-[[ "$MAJOR" -ge 22 ]] && try_apt "browser:firefox-esr" firefox-esr || true
+if [[ "$MAJOR" -ge 22 ]] && ! dpkg -s firefox >/dev/null 2>&1; then
+  try_apt "browser:firefox-esr" firefox-esr || true
+fi
 if dpkg -s openssh-server >/dev/null 2>&1; then
   systemctl enable ssh >/dev/null 2>&1 || systemctl enable openssh-server >/dev/null 2>&1 || true
 fi
@@ -233,6 +239,18 @@ else
 fi
 
 # --------------------------------------------------------------------- finish
+# Final snap pass: later installs can re-pull snapd as a dependency.
+say "Final snapd removal pass"
+apt-mark unhold snapd 2>/dev/null || true
+apt-get purge -y snapd || true
+apt-get purge -y snap-store || true
+rm -rf /snap /var/lib/snapd /var/cache/snapd 2>/dev/null || true
+apt-mark hold snapd 2>/dev/null || true
+if dpkg -s snapd >/dev/null 2>&1; then
+  fail "snapd-removal" "snapd still installed after all installs"
+else
+  rec "snapd-removal" INSTALLED ""
+fi
 apt-get clean >/dev/null 2>&1 || true
 rm -rf /var/lib/apt/lists/* 2>/dev/null || true
 say "Done. Compatibility matrix: $MATRIX"
