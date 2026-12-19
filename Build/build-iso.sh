@@ -197,7 +197,11 @@ if [[ "$LAYOUT" == layered && "$METHOD" == docker ]]; then
         cp -a \"/build/rootfs\$p\" \"/build/live-rootfs\$p\" || true
       done < /build/rootfs/var/lib/dpkg/info/snapd.list
     fi
-    [ -d /build/rootfs/var/lib/snapd/seed ] && cp -a /build/rootfs/var/lib/snapd/seed /build/live-rootfs/var/lib/snapd/ || true
+    # Merge snap blobs/assertions only: the live seed.yaml (which lists
+    # the installer snap) must never be overwritten by the base seed.yaml.
+    mkdir -p /build/live-rootfs/var/lib/snapd/seed/snaps /build/live-rootfs/var/lib/snapd/seed/assertions
+    [ -d /build/rootfs/var/lib/snapd/seed/snaps ] && cp -a /build/rootfs/var/lib/snapd/seed/snaps/. /build/live-rootfs/var/lib/snapd/seed/snaps/ || true
+    [ -d /build/rootfs/var/lib/snapd/seed/assertions ] && cp -a /build/rootfs/var/lib/snapd/seed/assertions/. /build/live-rootfs/var/lib/snapd/seed/assertions/ || true
     test -x /build/live-rootfs/usr/bin/snap
   "
 elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
@@ -212,7 +216,9 @@ elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
       sudo cp -a "$ROOTFS$p" "$WORK/live-rootfs$p" || true
     done < "$ROOTFS/var/lib/dpkg/info/snapd.list"
   fi
-  [[ -d "$ROOTFS/var/lib/snapd/seed" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed" "$WORK/live-rootfs/var/lib/snapd/" || true
+  sudo mkdir -p "$WORK/live-rootfs/var/lib/snapd/seed/snaps" "$WORK/live-rootfs/var/lib/snapd/seed/assertions"
+  [[ -d "$ROOTFS/var/lib/snapd/seed/snaps" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/snaps/." "$WORK/live-rootfs/var/lib/snapd/seed/snaps/" || true
+  [[ -d "$ROOTFS/var/lib/snapd/seed/assertions" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/assertions/." "$WORK/live-rootfs/var/lib/snapd/seed/assertions/" || true
 fi
 
 # ------------------------------------------------------------------ customize
