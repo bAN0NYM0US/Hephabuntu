@@ -197,6 +197,17 @@ if [[ "$LAYOUT" == layered && "$METHOD" == docker ]]; then
         cp -a \"/build/rootfs\$p\" \"/build/live-rootfs\$p\" || true
       done < /build/rootfs/var/lib/dpkg/info/snapd.list
     fi
+    # Enablement links are created by deb-systemd-helper, not shipped in
+    # the deb, so they are absent from snapd.list — copy them explicitly.
+    for d in /etc/systemd/system/*.wants /etc/systemd/user/*.wants /var/lib/systemd/deb-systemd-helper-enabled/*.wants /var/lib/systemd/deb-systemd-user-helper-enabled/*.wants; do
+      [ -d \"/build/rootfs\$d\" ] || continue
+      for f in \"/build/rootfs\$d\"/snapd.*; do
+        [ -e \"\$f\" ] || [ -L \"\$f\" ] || continue
+        rel=\"\${f#/build/rootfs}\"
+        mkdir -p \"/build/live-rootfs\$(dirname \"\$rel\")\"
+        cp -a \"\$f\" \"/build/live-rootfs\$rel\" || true
+      done
+    done
     # Merge snap blobs/assertions only: the live seed.yaml (which lists
     # the installer snap) must never be overwritten by the base seed.yaml.
     mkdir -p /build/live-rootfs/var/lib/snapd/seed/snaps /build/live-rootfs/var/lib/snapd/seed/assertions
@@ -216,6 +227,18 @@ elif [[ "$LAYOUT" == layered && "$METHOD" == sudo ]]; then
       sudo cp -a "$ROOTFS$p" "$WORK/live-rootfs$p" || true
     done < "$ROOTFS/var/lib/dpkg/info/snapd.list"
   fi
+  # Enablement links are helper-created, not in snapd.list — copy explicitly.
+  for d in "$ROOTFS"/etc/systemd/system/*.wants "$ROOTFS"/etc/systemd/user/*.wants \
+           "$ROOTFS"/var/lib/systemd/deb-systemd-helper-enabled/*.wants \
+           "$ROOTFS"/var/lib/systemd/deb-systemd-user-helper-enabled/*.wants; do
+    [[ -d "$d" ]] || continue
+    for f in "$d"/snapd.*; do
+      [[ -e "$f" || -L "$f" ]] || continue
+      rel="${f#$ROOTFS}"
+      sudo mkdir -p "$WORK/live-rootfs$(dirname "$rel")"
+      sudo cp -a "$f" "$WORK/live-rootfs$rel" || true
+    done
+  done
   sudo mkdir -p "$WORK/live-rootfs/var/lib/snapd/seed/snaps" "$WORK/live-rootfs/var/lib/snapd/seed/assertions"
   [[ -d "$ROOTFS/var/lib/snapd/seed/snaps" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/snaps/." "$WORK/live-rootfs/var/lib/snapd/seed/snaps/" || true
   [[ -d "$ROOTFS/var/lib/snapd/seed/assertions" ]] && sudo cp -a "$ROOTFS/var/lib/snapd/seed/assertions/." "$WORK/live-rootfs/var/lib/snapd/seed/assertions/" || true
