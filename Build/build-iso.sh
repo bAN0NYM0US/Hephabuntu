@@ -10,10 +10,12 @@
 #
 # Methods (auto-detected in this order when --method is omitted):
 #   sudo     canonical path for a normal workstation (needs your password)
-#   docker   privileged container does unsquash/chroot/squash (used where
-#            sudo is unavailable, e.g. CI/agent shells with a Docker daemon).
-#            Container only supplies tools/mounts; all packages come from
-#            the extracted rootfs's own apt sources inside the chroot.
+#   docker   one persistent privileged builder container does
+#            unsquash/chroot/squash (used where sudo is unavailable, e.g.
+#            CI/agent shells with a Docker daemon). The rootfs lives on
+#            the container's local filesystem — bind-mounted host dirs
+#            (virtiofs) cannot preserve uid/gid ownership or device
+#            nodes. All packages come from the rootfs's own apt sources.
 #   unshare  user-namespace fallback (ownership of system files may degrade)
 set -euo pipefail
 
@@ -56,20 +58,31 @@ if [[ "$METHOD" == docker ]]; then
 fi
 
 # --------------------------------------------------------------- root runner
-# run_root <host-side command...> — executes with the privileges the chosen
-# method needs, against paths under $WORK (bind-mounted as /work for docker).
+# Docker method: ONE persistent privileged builder container per build.
+# The rootfs lives on the container's local filesystem (/build/rootfs):
+# a bind-mounted host directory cannot preserve uid/gid ownership or
+# device nodes (Docker Desktop virtiofs), which unsquashfs/mksquashfs
+# require. Only small outputs and the finished squashfs image (single
+# files) cross the bind mount at /work.
+CONTAINER="hephabuntu-build-$MAJOR"
+start_docker_builder() {
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  docker run -d --privileged --name "$CONTAINER" \
+    -v "$WORK_ROOT:/work" -v "$REPO_ROOT:/repo:ro" \
+    -e UBUNTU_VERSION="$VERSION" -e MAJOR="$MAJOR" "$HELPER_IMAGE" sleep infinity >/dev/null
+  trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
+  docker exec "$CONTAINER" bash -c \
+    'apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq squashfs-tools >/dev/null 2>&1; mkdir -p /build'
+}
 run_root() {
   case "$METHOD" in
     sudo)    sudo "$@" ;;
-    docker)  docker run --rm --privileged -v "$WORK_ROOT:/work" -v "$REPO_ROOT:/repo:ro" \
-               -e UBUNTU_VERSION="$VERSION" -e MAJOR="$MAJOR" "$HELPER_IMAGE" "$@" ;;
+    docker)  docker exec "$CONTAINER" "$@" ;;
     unshare) unshare -rmpf "$@" ;;
   esac
 }
-docker_wrap() { # docker_wrap <bash -c payload using /work/...>
-  # Stock ubuntu images lack squashfs-tools; install it in the throwaway
-  # helper container (all package work for the target happens in its chroot).
-  run_root bash -c "apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq squashfs-tools >/dev/null 2>&1; $1"
+docker_wrap() { # docker_wrap <bash -c payload; /build/rootfs is the rootfs>
+  run_root bash -c "$1"
 }
 
 # Clean the previous extract (may be root-owned when METHOD=docker/sudo).
@@ -89,6 +102,7 @@ rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/minimal.squashfs.new
 mkdir -p "$EXTRACT" "$ROOTFS"
 
 # ------------------------------------------------------------------- extract
+[[ "$METHOD" == docker ]] && start_docker_builder
 echo "-- extracting ISO"
 xorriso -osirrox on -indev "$STOCK_ISO" -extract / "$EXTRACT" >/dev/null 2>&1
 
@@ -112,7 +126,7 @@ if [[ "$METHOD" == docker ]]; then
   echo "-- unsquashfs (docker, preserves ownership)"
   MERGE_CMD="set -e"
   for img in "${LAYER_IMGS[@]}"; do
-    MERGE_CMD+="; unsquashfs -f -d /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/iso/casper/$(basename "$img")"
+    MERGE_CMD+="; unsquashfs -f -ignore-errors -d /build/rootfs /work/extract-$MAJOR/iso/casper/$(basename "$img")"
   done
   docker_wrap "$MERGE_CMD"
 else
@@ -130,11 +144,11 @@ if [[ "$METHOD" == docker ]]; then
   # inside the helper container (/repo is the repo bind-mounted read-only).
   docker_wrap "
     set -e
-    mkdir -p /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/assets
-    cp /repo/Build/customize.sh /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/customize.sh
-    chmod +x /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/customize.sh
+    mkdir -p /build/rootfs/tmp/hephabuntu-build/assets
+    cp /repo/Build/customize.sh /build/rootfs/tmp/hephabuntu-build/customize.sh
+    chmod +x /build/rootfs/tmp/hephabuntu-build/customize.sh
     for f in hu_wallpaper.png hu_logo.png fastfetch_ascii.txt; do
-      [ -f /repo/\$f ] && cp /repo/\$f /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/assets/\$f || true
+      [ -f /repo/\$f ] && cp /repo/\$f /build/rootfs/tmp/hephabuntu-build/assets/\$f || true
     done
   "
 else
@@ -161,11 +175,11 @@ CUSTOMIZE_ENV="UBUNTU_VERSION=$VERSION HEPHABUNTU_CHROOT_SRC=/tmp/hephabuntu-bui
 if [[ "$METHOD" == docker ]]; then
   docker_wrap "
     set -e
-    mount -t proc proc /work/extract-$MAJOR/rootfs/proc
-    mount --bind /sys /work/extract-$MAJOR/rootfs/sys
-    mount --bind /dev /work/extract-$MAJOR/rootfs/dev
-    cp /etc/resolv.conf /work/extract-$MAJOR/rootfs/etc/resolv.conf
-    chroot /work/extract-$MAJOR/rootfs /usr/bin/env $CUSTOMIZE_ENV STRATA_INSTALL_CMD='${STRATA_INSTALL_CMD:-}' HERMES_INSTALL_CMD='${HERMES_INSTALL_CMD:-}' OPENCODE_INSTALL_CMD='${OPENCODE_INSTALL_CMD:-}' /bin/bash /tmp/hephabuntu-build/customize.sh
+    mount -t proc proc /build/rootfs/proc
+    mount --bind /sys /build/rootfs/sys
+    mount --bind /dev /build/rootfs/dev
+    cp /etc/resolv.conf /build/rootfs/etc/resolv.conf
+    chroot /build/rootfs /usr/bin/env $CUSTOMIZE_ENV STRATA_INSTALL_CMD='${STRATA_INSTALL_CMD:-}' HERMES_INSTALL_CMD='${HERMES_INSTALL_CMD:-}' OPENCODE_INSTALL_CMD='${OPENCODE_INSTALL_CMD:-}' /bin/bash /tmp/hephabuntu-build/customize.sh
   " 2>&1 | tee "$WORK_ROOT/output/hephabuntu-$VERSION-customize.log"
 elif [[ "$METHOD" == sudo ]]; then
   sudo cp /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
@@ -182,6 +196,9 @@ else
 fi
 
 # Compatibility matrix out of the rootfs (best readable copy).
+if [[ "$METHOD" == docker ]]; then
+  docker_wrap "cp /build/rootfs/opt/hephabuntu/compatibility.tsv /work/output/hephabuntu-$VERSION-compatibility.tsv 2>/dev/null || true"
+fi
 for cand in "$ROOTFS/opt/hephabuntu/compatibility.tsv"; do
   [[ -f "$cand" ]] && cp "$cand" "$WORK_ROOT/output/hephabuntu-$VERSION-compatibility.tsv" 2>/dev/null || true
 done
@@ -193,12 +210,12 @@ PACK_IMG="$WORK/new-squashfs.img"
 if [[ "$METHOD" == docker ]]; then
   docker_wrap "
     set -e
-    rm -rf /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build
-    rm -f /work/extract-$MAJOR/rootfs/etc/resolv.conf
-    ln -s ../run/systemd/resolve/stub-resolv.conf /work/extract-$MAJOR/rootfs/etc/resolv.conf
-    chroot /work/extract-$MAJOR/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
-    du -sb /work/extract-$MAJOR/rootfs | awk '{print $1}' > /work/extract-$MAJOR/filesystem.size
-    mksquashfs /work/extract-$MAJOR/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -force -noappend -comp xz -b 1048576 -no-progress
+    rm -rf /build/rootfs/tmp/hephabuntu-build
+    rm -f /build/rootfs/etc/resolv.conf
+    ln -s ../run/systemd/resolve/stub-resolv.conf /build/rootfs/etc/resolv.conf
+    chroot /build/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
+    du -sb /build/rootfs | awk '{print $1}' > /work/extract-$MAJOR/filesystem.size
+    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -force -noappend -comp xz -b 1048576 -no-progress
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
