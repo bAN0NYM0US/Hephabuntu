@@ -43,8 +43,17 @@ STOCK_ISO="$WORK_ROOT/isos/$ISO_FILE"
 [[ -s "$STOCK_ISO" ]] || { echo "missing $STOCK_ISO — run download-isos.sh first" >&2; exit 1; }
 
 echo "== Hephabuntu $MAJOR ($VERSION) method=$METHOD work=$WORK"
-rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/filesystem.manifest" "$WORK/filesystem.size"
-mkdir -p "$EXTRACT" "$ROOTFS"
+
+# The docker helper container only supplies tools/mounts (squashfs-tools,
+# mount, chroot) — a currently-supported Ubuntu image is used for every
+# target revision, including EOL ones whose own archives have moved.
+HELPER_IMAGE="${HEPHABUNTU_HELPER_IMAGE:-ubuntu:noble}"
+if [[ "$METHOD" == docker ]]; then
+  if ! docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
+    docker pull "$HELPER_IMAGE" >/dev/null 2>&1 || { HELPER_IMAGE=ubuntu:latest; docker pull "$HELPER_IMAGE"; }
+  fi
+  echo "-- docker helper image: $HELPER_IMAGE"
+fi
 
 # --------------------------------------------------------------- root runner
 # run_root <host-side command...> — executes with the privileges the chosen
@@ -53,13 +62,26 @@ run_root() {
   case "$METHOD" in
     sudo)    sudo "$@" ;;
     docker)  docker run --rm --privileged -v "$WORK_ROOT:/work" -v "$REPO_ROOT:/repo:ro" \
-               -e UBUNTU_VERSION="$VERSION" -e MAJOR="$MAJOR" "$DOCKER_IMAGE" "$@" ;;
+               -e UBUNTU_VERSION="$VERSION" -e MAJOR="$MAJOR" "$HELPER_IMAGE" "$@" ;;
     unshare) unshare -rmpf "$@" ;;
   esac
 }
 docker_wrap() { # docker_wrap <bash -c payload using /work/...>
-  run_root bash -c "$1"
+  # Stock ubuntu images lack squashfs-tools; install it in the throwaway
+  # helper container (all package work for the target happens in its chroot).
+  run_root bash -c "apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq squashfs-tools >/dev/null 2>&1; $1"
 }
+
+# Clean the previous extract (may be root-owned when METHOD=docker/sudo).
+case "$METHOD" in
+  docker) docker run --rm -v "$WORK_ROOT:/work" "$HELPER_IMAGE" rm -rf \
+      "/work/extract-$MAJOR/rootfs" "/work/extract-$MAJOR/iso" \
+      "/work/extract-$MAJOR/new-squashfs.img" \
+      "/work/extract-$MAJOR/filesystem.manifest" "/work/extract-$MAJOR/filesystem.size" ;;
+  sudo)   sudo rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/filesystem.manifest" "$WORK/filesystem.size" ;;
+  *)      rm -rf "$EXTRACT" "$ROOTFS" "$WORK/new-squashfs.img" "$WORK/filesystem.manifest" "$WORK/filesystem.size" || true ;;
+esac
+mkdir -p "$EXTRACT" "$ROOTFS"
 
 # ------------------------------------------------------------------- extract
 echo "-- extracting ISO"
@@ -76,12 +98,33 @@ else
 fi
 
 # Copy the customization payload + repo assets into the rootfs.
-DST="$ROOTFS/tmp/hephabuntu-build"
-mkdir -p "$DST/assets"
-cp "$SCRIPT_DIR/customize.sh" "$DST/customize.sh"; chmod +x "$DST/customize.sh" || true
-for f in hu_wallpaper.png hu_logo.png fastfetch_ascii.txt; do
-  [[ -f "$REPO_ROOT/$f" ]] && cp "$REPO_ROOT/$f" "$DST/assets/$f" || true
-done
+if [[ "$METHOD" == docker ]]; then
+  # Rootfs is root-owned on the host under the docker method; copy from
+  # inside the helper container (/repo is the repo bind-mounted read-only).
+  docker_wrap "
+    set -e
+    mkdir -p /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/assets
+    cp /repo/Build/customize.sh /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/customize.sh
+    chmod +x /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/customize.sh
+    for f in hu_wallpaper.png hu_logo.png fastfetch_ascii.txt; do
+      [ -f /repo/\$f ] && cp /repo/\$f /work/extract-$MAJOR/rootfs/tmp/hephabuntu-build/assets/\$f || true
+    done
+  "
+else
+  DST="$ROOTFS/tmp/hephabuntu-build"
+  if [[ "$METHOD" == sudo ]]; then
+    sudo mkdir -p "$DST/assets"; sudo cp "$SCRIPT_DIR/customize.sh" "$DST/customize.sh"; sudo chmod +x "$DST/customize.sh"
+    for f in hu_wallpaper.png hu_logo.png fastfetch_ascii.txt; do
+      [[ -f "$REPO_ROOT/$f" ]] && sudo cp "$REPO_ROOT/$f" "$DST/assets/$f" || true
+    done
+  else
+    mkdir -p "$DST/assets"
+    cp "$SCRIPT_DIR/customize.sh" "$DST/customize.sh"; chmod +x "$DST/customize.sh" || true
+    for f in hu_wallpaper.png hu_logo.png fastfetch_ascii.txt; do
+      [[ -f "$REPO_ROOT/$f" ]] && cp "$REPO_ROOT/$f" "$DST/assets/$f" || true
+    done
+  fi
+fi
 
 # ------------------------------------------------------------------ customize
 echo "-- customizing rootfs (this is the long step)"
