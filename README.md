@@ -21,6 +21,21 @@ Built originally to eliminate the headache of rebuilding a homelab from scratch 
 
 ---
 
+## Download the ISO (one command)
+
+GitHub limits each release file to < 2 GiB, so ISOs ship as split parts on [Releases](https://github.com/bAN0NYM0US/Hephabuntu/releases) — but you only ever handle the single assembled ISO. The [`download.sh`](download.sh) script at the root of this repo fetches every part for your version, verifies the SHA256 checksums, and reassembles the one ISO file:
+
+[![Download Hephabuntu ISOs](https://img.shields.io/badge/Download-Hephabuntu%20ISOs-C95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/bAN0NYM0US/Hephabuntu/releases/latest)
+
+```bash
+# Hephabuntu 26 — change 26 to 24, 22, 20 or 18 for other revisions
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
+```
+
+Prefer not to pipe a script into bash? Clone the repo and run `./download.sh 26` instead — same script, same result. Manual part-by-part assembly instructions (and checksums) are in the [wiki's Installation page](https://github.com/bAN0NYM0US/Hephabuntu/wiki/Installation).
+
+---
+
 ## Precompiled ISO
 
 > **Security Note:** For security reasons, you should never blindly trust a precompiled ISO from GitHub without verification. If you prefer to build from an official upstream image, follow the **Manual Setup** guide below.

@@ -4,7 +4,19 @@
 
 GitHub Releases cap each file at < 2 GiB but have no total-size limit, and
 even stock Ubuntu 24.04/26.04 ISOs are ~6.3–6.5 GB — so each Hephabuntu ISO
-ships as 1800 MiB parts. Download all `.partXX` files for your revision
+ships as 1800 MiB parts. You never have to handle the parts yourself: the
+repo-root `download.sh` script fetches every part for your version,
+verifies the SHA256 checksums, and assembles the single ISO:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
+```
+
+(Replace `26` with `24`, `22`, `20` or `18`; add `--keep-parts` to keep the
+part files, `-o PATH` for the output ISO path, `--tag TAG` for a specific
+release. Re-running resumes partial downloads and skips a verified ISO.)
+
+Prefer assembling manually? Download all `.partXX` files for your revision
 plus `SHA256SUMS.txt` into one directory, then:
 
 ```bash

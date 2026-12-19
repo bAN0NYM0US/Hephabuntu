@@ -48,6 +48,7 @@ namespaces (`--method unshare`). See the wiki page *Building the ISO*.
 | `vm-test/vm-test.sh` | QEMU/KVM unattended install (autoinstall ≥24.04, preseed ≤22.04) + SSH smoke test |
 | `vm-test/smoke-test.sh` | In-guest checks: pretty name, no snapd, key packages, services |
 | `release-split.sh` | Split a >2 GiB ISO into 1800 MiB GitHub Release parts + checksums |
+| `../download.sh` (repo root) | User-facing downloader: fetch a Release's parts, verify SHA256, assemble the single ISO (`curl … \| bash -s -- 26`) |
 | `docs/MANUAL-BUILD.md` | Every step by hand, no build script required (Cubic variant included) |
 | `docs/COMPATIBILITY.md` | Per-version app availability expectations |
 | `wiki/` | Source of the GitHub Wiki pages (pushed to the `.wiki.git` repo) |
