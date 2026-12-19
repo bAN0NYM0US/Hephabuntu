@@ -124,18 +124,30 @@ echo "-- casper layout: $LAYOUT (${#LAYER_IMGS[@]} image(s) merged into the cust
 
 if [[ "$METHOD" == docker ]]; then
   echo "-- unsquashfs (docker, preserves ownership)"
-  MERGE_CMD="set -e"
-  for img in "${LAYER_IMGS[@]}"; do
-    MERGE_CMD+="; unsquashfs -f -ignore-errors -d /build/rootfs /work/extract-$MAJOR/iso/casper/$(basename "$img")"
-  done
-  docker_wrap "$MERGE_CMD"
+  # Unsquash returns non-zero on a handful of benign inode errors in
+  # delta layers (hardlinks into the base layer, whiteout devices);
+  # Cubic merges the same way (extract delta to a temp dir, then merge
+  # over the base). Errors are therefore non-fatal here, guarded by a
+  # sanity check on the merged rootfs instead of the exit code.
+  if [[ "$LAYOUT" == layered ]]; then
+    docker_wrap "
+      unsquashfs -f -ignore-errors -d /build/rootfs /work/extract-$MAJOR/iso/casper/minimal.squashfs || true
+      unsquashfs -f -ignore-errors -d /build/temp-standard /work/extract-$MAJOR/iso/casper/minimal.standard.squashfs || true
+      cp -a /build/temp-standard/. /build/rootfs/ || true
+      rm -rf /build/temp-standard
+      test -f /build/rootfs/etc/os-release && test -f /build/rootfs/var/lib/dpkg/status
+    "
+  else
+    docker_wrap "unsquashfs -f -ignore-errors -d /build/rootfs /work/extract-$MAJOR/iso/casper/filesystem.squashfs || true; test -f /build/rootfs/etc/os-release"
+  fi
 else
   echo "-- unsquashfs"
   for img in "${LAYER_IMGS[@]}"; do
-    if [[ "$METHOD" == sudo ]]; then sudo unsquashfs -f -d "$ROOTFS" "$img" >/dev/null
-    else unshare -rm unsquashfs -f -d "$ROOTFS" "$img" >/dev/null 2>&1 \
-           || unsquashfs -f -d "$ROOTFS" "$img" >/dev/null; fi
+    if [[ "$METHOD" == sudo ]]; then sudo unsquashfs -f -ignore-errors -d "$ROOTFS" "$img" >/dev/null || true
+    else unshare -rm unsquashfs -f -ignore-errors -d "$ROOTFS" "$img" >/dev/null 2>&1 \
+           || unsquashfs -f -ignore-errors -d "$ROOTFS" "$img" >/dev/null || true; fi
   done
+  [[ -f "$ROOTFS/etc/os-release" ]] || { echo "ERROR: merged rootfs has no /etc/os-release" >&2; exit 1; }
 fi
 
 # Copy the customization payload + repo assets into the rootfs.
