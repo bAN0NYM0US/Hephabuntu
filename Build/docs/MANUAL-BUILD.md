@@ -113,6 +113,21 @@ xorriso -indev ../isos/ubuntu-24.04.5.1-desktop-amd64.iso \
 sha256sum ../hephabuntu-24.04-desktop-amd64.iso
 ```
 
+**Ubuntu 24.04+ layered images:** stock ISOs from 24.04 carry
+`casper/minimal.squashfs` + `minimal.standard.squashfs` +
+`minimal.standard.live.squashfs` instead of one `filesystem.squashfs`.
+Manual equivalent of `build-iso.sh`: unsquash `minimal` then
+`minimal.standard` merged into `rootfs` (the installed system — do not
+merge the `.live` layer), customize that, re-squash it as the new
+`minimal.squashfs`, delete the minimal/standard/language layer files,
+replace `minimal.standard.squashfs` with a symlink to `minimal.squashfs`
+and keep `minimal.standard.live.squashfs` + `install-sources.yaml`
+untouched (this is the scheme Cubic uses). Step 2 above therefore reads
+`unsquashfs minimal.squashfs` then `unsquashfs minimal.standard.squashfs`
+into the same `rootfs`, step 4's `-map` targets
+`/casper/minimal.squashfs`, with `-rm` for each dropped layer file and
+`-lns minimal.squashfs /casper/minimal.standard.squashfs`.
+
 This preserves the stock bootloader/UEFI entries and replaces only the
 live-filesystem payload — the result boots and installs like the stock ISO.
 

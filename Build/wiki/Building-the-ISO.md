@@ -33,14 +33,20 @@ committed to git.
 
 1. `config/versions.conf` pins the exact stock ISO per revision
    (18.04.6, 20.04.6, 22.04.5, 24.04.5.1, 26.04.1) and its mirror.
-2. `build-iso.sh` extracts the ISO (`xorriso`), unpacks
-   `casper/filesystem.squashfs` (`unsquashfs`), and chroot-runs
-   `customize.sh` — branding the pretty name to `Hephabuntu XX`, removing
-   `snapd`/`snap-store`, `GRUB_TIMEOUT=0`, installing the manifest apps.
+2. `build-iso.sh` extracts the ISO (`xorriso`) and unpacks the casper
+   image (`unsquashfs`): a single `filesystem.squashfs` on legacy ISOs
+   (≤22.04), or the merged `minimal` + `minimal.standard` layers on
+   24.04+ (the installed system; the `.live` layer is not merged). It then
+   chroot-runs `customize.sh` — branding the pretty name to
+   `Hephabuntu XX`, removing `snapd`/`snap-store`, `GRUB_TIMEOUT=0`,
+   installing the manifest apps.
 3. The rootfs is re-squashed (`mksquashfs -comp xz`) and written back with
    `xorriso -boot_image ... replay`, which preserves the stock
-   BIOS/UEFI boot entries. Only `filesystem.squashfs`, the dpkg manifest,
-   its size, and boot-menu labels change.
+   BIOS/UEFI boot entries. Legacy ISOs replace `filesystem.squashfs`;
+   layered ISOs use Cubic's scheme — the customized root becomes the new
+   `minimal.squashfs`, `minimal.standard.squashfs` becomes a symlink to
+   it, and the live layer carries over untouched. The dpkg manifest, its
+   size, and boot-menu labels are regenerated either way.
 4. `customize.sh` logs every app as `INSTALLED`/`SKIPPED`/`FAILED` to
    `/opt/hephabuntu/compatibility.tsv` in the image — best-effort per
    version, never a wholesale failure for one missing optional package.
