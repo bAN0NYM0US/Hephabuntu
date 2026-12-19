@@ -85,7 +85,7 @@ autoinstall:
   source: {id: ubuntu-desktop}
   locale: en_US.UTF-8
   keyboard: {layout: us}
-  identity: {hostname: hephabuntu-$MAJOR, username: ubuntu, password: "$HASH", sudo: "ALL=(ALL) NOPASSWD:ALL"}
+  identity: {hostname: hephabuntu-$MAJOR, username: ubuntu, password: "$HASH"}
   ssh: {install-server: true, allow-pw: true}
   packages: [openssh-server]
   storage: {layout: {name: direct}}
