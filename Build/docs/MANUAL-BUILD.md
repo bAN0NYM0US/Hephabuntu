@@ -104,7 +104,7 @@ sudo mksquashfs rootfs new-squashfs.img -noappend -comp xz -b 1048576 -no-progre
 # iso/boot/grub/grub.cfg and/or iso/isolinux/txt.cfg with sed.
 xorriso -indev ../isos/ubuntu-24.04.5.1-desktop-amd64.iso \
   -outdev ../hephabuntu-24.04-desktop-amd64.iso \
-  -boot_image isolinux system keep -boot_image any replay \
+  -boot_image isolinux keep -- -boot_image any replay -- \
   -map new-squashfs.img /casper/filesystem.squashfs \
   -map filesystem.manifest /casper/filesystem.manifest \
   -map filesystem.size /casper/filesystem.size \

@@ -232,8 +232,8 @@ if [[ "$METHOD" == docker ]]; then
     rm -f /build/rootfs/etc/resolv.conf
     ln -s ../run/systemd/resolve/stub-resolv.conf /build/rootfs/etc/resolv.conf
     chroot /build/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
-    du -sb /build/rootfs | awk '{print $1}' > /work/extract-$MAJOR/filesystem.size
-    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress -e proc sys dev
+    du -sb /build/rootfs | awk '{print \$1}' > /work/extract-$MAJOR/filesystem.size
+    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress -e proc sys
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
@@ -246,8 +246,8 @@ else
   fi
   SNAP bash -c "chroot '$ROOTFS' dpkg-query -W -f='\${binary:Package} \${Version}\n' > '$WORK/filesystem.manifest' || true"
   SNAP bash -c "du -sb '$ROOTFS' | awk '{print \$1}' > '$WORK/filesystem.size'" || echo 0 > "$WORK/filesystem.size"
-  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys dev
-  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys dev; fi
+  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys
+  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys; fi
 fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
 [[ -s "$WORK/filesystem.size" ]] || echo 0 > "$WORK/filesystem.size"
@@ -255,7 +255,7 @@ fi
 # Boot-menu labels: Ubuntu -> Hephabuntu XX (best effort, per-ISO layout).
 for cfg in "$EXTRACT/boot/grub/grub.cfg" "$EXTRACT/isolinux/txt.cfg" "$EXTRACT/boot/grub/loopback.cfg"; do
   if [[ -f "$cfg" ]]; then
-    chmod u+w "$cfg" 2>/dev/null || true
+    chmod u+w "$cfg" "$(dirname "$cfg")" 2>/dev/null || true
     sed -i "s/Ubuntu/Hephabuntu $MAJOR/g; s/ubuntu/Hephabuntu-$MAJOR/g" "$cfg" || true
   fi
 done
@@ -269,30 +269,34 @@ if [[ "$LAYOUT" == layered ]]; then
   # Cubic-style layering: new minimal.squashfs = customized installed root,
   # minimal.standard.squashfs -> symlink to it, live layer + its manifest
   # carried over, all other layer/language/enhanced images dropped.
-  RMARGS=()
+  # NOTE: xorriso multi-argument commands (-rm, -boot_image) consume all
+  # following tokens as their parameters unless terminated with `--`.
+  RMPATHS=()
   for f in "$EXTRACT"/casper/minimal*; do
     [[ -f "$f" ]] || continue
     case "$(basename "$f")" in
       minimal.standard.live.squashfs|minimal.standard.live.manifest) ;;
-      *) RMARGS+=( -rm "/casper/$(basename "$f")" ) ;;
+      *) RMPATHS+=( "/casper/$(basename "$f")" ) ;;
     esac
   done
-  xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" \
-    -boot_image isolinux system keep -boot_image any replay \
-    "${RMARGS[@]}" "${BOOTMAPS[@]}" \
-    -map "$PACK_IMG" /casper/minimal.squashfs \
-    -lns minimal.squashfs /casper/minimal.standard.squashfs \
-    -map "$WORK/filesystem.manifest" /casper/filesystem.manifest \
-    -map "$WORK/filesystem.size" /casper/filesystem.size \
-    -commit 2>&1 | tail -5
+  XARGS=( -boot_image isolinux keep -- -boot_image any replay -- )
+  [[ ${#RMPATHS[@]} -gt 0 ]] && XARGS+=( -rm "${RMPATHS[@]}" -- )
+  XARGS+=( "${BOOTMAPS[@]}"
+           -map "$PACK_IMG" /casper/minimal.squashfs
+           -lns minimal.squashfs /casper/minimal.standard.squashfs
+           -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
+           -map "$WORK/filesystem.size" /casper/filesystem.size
+           -commit )
+  xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" "${XARGS[@]}" 2>&1 | tail -5
 else
-  MAPS=( -map "$PACK_IMG" /casper/filesystem.squashfs
-         -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
-         -map "$WORK/filesystem.size" /casper/filesystem.size )
+  MAPS=()
   # A stale signature for the replaced image must not ship.
-  [[ -f "$EXTRACT/casper/filesystem.squashfs.gpg" ]] && MAPS=( -rm /casper/filesystem.squashfs.gpg "${MAPS[@]}" )
+  [[ -f "$EXTRACT/casper/filesystem.squashfs.gpg" ]] && MAPS+=( -rm /casper/filesystem.squashfs.gpg -- )
+  MAPS+=( -map "$PACK_IMG" /casper/filesystem.squashfs
+          -map "$WORK/filesystem.manifest" /casper/filesystem.manifest
+          -map "$WORK/filesystem.size" /casper/filesystem.size )
   xorriso -indev "$STOCK_ISO" -outdev "$OUT_ISO" \
-    -boot_image isolinux system keep -boot_image any replay \
+    -boot_image isolinux keep -- -boot_image any replay -- \
     "${MAPS[@]}" "${BOOTMAPS[@]}" -commit 2>&1 | tail -5
 fi
 

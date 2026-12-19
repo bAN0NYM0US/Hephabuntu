@@ -43,7 +43,7 @@ start_qemu() { # <iso> [extra cdrom seed iso]
   : > "$SERIAL"
   local seed_drive=()
   [[ -n "${2:-}" ]] && seed_drive=(-drive "file=$2,format=raw,if=ide,index=3,readonly=on,media=cdrom")
-  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host \
+  qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot d \
     -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
     -drive "file=$ISO_ACTUAL,format=raw,if=ide,index=2,readonly=on,media=cdrom" "${seed_drive[@]}" \
     -drive "file=$DISK,format=raw,if=ide,index=0" \
@@ -160,7 +160,7 @@ for cfg in "$TEST_DIR"/cfg/*; do
 done
 [[ ${#MAPS[@]} -gt 0 ]] || { echo "no boot config found in $ISO" >&2; exit 1; }
 rm -f "$WORK_ISO"
-xorriso -indev "$ISO" -outdev "$WORK_ISO" -boot_image isolinux system keep -boot_image any replay \
+xorriso -indev "$ISO" -outdev "$WORK_ISO" -boot_image isolinux keep -- -boot_image any replay -- \
   "${MAPS[@]}" -commit >/dev/null 2>&1 || { echo "failed to build test ISO" >&2; exit 1; }
 ISO_ACTUAL="$WORK_ISO"
 
