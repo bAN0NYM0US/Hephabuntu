@@ -73,6 +73,7 @@ for pair in "boot/grub/grub.cfg:grub.cfg" "isolinux/txt.cfg:txt.cfg"; do
   [[ -s "$dst" ]] && MAPS+=( -map "$dst" "/$src" )
 done
 
+BEFORE=""
 if [[ "$MAJOR" -ge 24 ]]; then
   SEED_DIR="$TEST_DIR/seed"; mkdir -p "$SEED_DIR"
   HASH="$(openssl passwd -6 ubuntu)"
@@ -81,6 +82,7 @@ if [[ "$MAJOR" -ge 24 ]]; then
     cat <<YAML
 autoinstall:
   version: 1
+  source: {id: ubuntu-desktop}
   locale: en_US.UTF-8
   keyboard: {layout: us}
   identity: {hostname: hephabuntu-$MAJOR, username: ubuntu, password: "$HASH", sudo: "ALL=(ALL) NOPASSWD:ALL"}
@@ -94,7 +96,12 @@ YAML
   printf 'instance-id: hephabuntu-%s\nlocal-hostname: hephabuntu-%s\n' "$MAJOR" "$MAJOR" > "$SEED_DIR/meta-data"
   SEED_ISO="$TEST_DIR/cidata.iso"
   genisoimage -quiet -output "$SEED_ISO" -volid CIDATA -joliet -rock "$SEED_DIR/user-data" "$SEED_DIR/meta-data"
-  PARAMS="autoinstall ds=nocloud console=ttyS0,115200"
+  # Belt and braces: Subiquity also reads /autoinstall.yaml directly from
+  # the installation medium, independent of cloud-init/CIDATA discovery.
+  tail -n +2 "$SEED_DIR/user-data" > "$TEST_DIR/autoinstall.yaml"
+  MAPS+=( -map "$TEST_DIR/autoinstall.yaml" /autoinstall.yaml )
+  BEFORE="autoinstall"
+  PARAMS="ds=nocloud console=ttyS0,115200"
 elif [[ "$MAJOR" -ge 20 ]]; then
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
 d-i debian-installer/locale string en_US.UTF-8
@@ -157,6 +164,9 @@ fi
 for cfg in "$TEST_DIR"/cfg/*; do
   [[ -f "$cfg" ]] || continue
   sed -i "/linux.*vmlinuz/ s/\$/ $PARAMS/; /^ *append/ s/\$/ $PARAMS/" "$cfg"
+  # 'autoinstall' must be a kernel parameter (before ---), otherwise the
+  # installer stops to ask for confirmation / never picks the config up.
+  [[ -n "${BEFORE:-}" ]] && sed -i "/linux.*vmlinuz/ s|---|$BEFORE ---|" "$cfg" || true
 done
 [[ ${#MAPS[@]} -gt 0 ]] || { echo "no boot config found in $ISO" >&2; exit 1; }
 rm -f "$WORK_ISO"
