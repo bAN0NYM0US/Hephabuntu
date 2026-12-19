@@ -87,14 +87,23 @@ Package: firefox
 Pin: origin ""
 Pin-Priority: 1001
 EOF
-# Drop the install-media apt source, or every later apt run warns/errors
-# on a non-existent /cdrom (present as cdrom.sources on layered images).
-if [[ -f /etc/apt/sources.list.d/cdrom.sources ]]; then
-  rm -f /etc/apt/sources.list.d/cdrom.sources
-  rec "cdrom-source-removal" INSTALLED ""
+# The stock cdrom.sources embeds the one-time CD signing key inline.
+# ISO builds must KEEP it: the installer (subiquity apt.py) treats its
+# presence as a new-style ISO and verifies the pool with that key;
+# without it the installer falls back to a legacy unsigned file:/cdrom
+# source and in-target apt-get update fails NO_PUBKEY. The installer
+# removes it from the installed system itself. Post-install runs on a
+# real installed system drop it instead (no media attached).
+if [[ "${HEPHABUNTU_ISO_BUILD:-0}" == 1 ]]; then
+  rec "cdrom-source-keep" INSTALLED "preserved for installer (new-style ISO pool)"
+else
+  if [[ -f /etc/apt/sources.list.d/cdrom.sources ]]; then
+    rm -f /etc/apt/sources.list.d/cdrom.sources
+    rec "cdrom-source-removal" INSTALLED ""
+  fi
+  sed -i '/cdrom/d' /etc/apt/sources.list 2>/dev/null || true
+  for f in /etc/apt/sources.list.d/*.list; do [[ -f "$f" ]] && sed -i '/cdrom/d' "$f" || true; done
 fi
-sed -i '/cdrom/d' /etc/apt/sources.list 2>/dev/null || true
-for f in /etc/apt/sources.list.d/*.list; do [[ -f "$f" ]] && sed -i '/cdrom/d' "$f" || true; done
 apt-get update -y || true
 # Stock images ship snapd already held; unhold first or apt refuses to touch it.
 apt-mark unhold snapd 2>/dev/null || true

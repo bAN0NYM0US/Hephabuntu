@@ -268,7 +268,7 @@ fi
 
 # ------------------------------------------------------------------ customize
 echo "-- customizing rootfs (this is the long step)"
-CUSTOMIZE_ENV="UBUNTU_VERSION=$VERSION HEPHABUNTU_CHROOT_SRC=/tmp/hephabuntu-build \
+CUSTOMIZE_ENV="UBUNTU_VERSION=$VERSION HEPHABUNTU_CHROOT_SRC=/tmp/hephabuntu-build HEPHABUNTU_ISO_BUILD=1 \
   STRICT=${STRICT:-0} INSTALL_AI_TOOLS=${INSTALL_AI_TOOLS:-0} \
   INSTALL_DOCKER_DESKTOP=${INSTALL_DOCKER_DESKTOP:-0}"
 if [[ "$METHOD" == docker ]]; then
