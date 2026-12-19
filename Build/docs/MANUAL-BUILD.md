@@ -134,7 +134,12 @@ seeded snap blobs from `/var/lib/snapd/snaps` + `seed/snaps` into the
 extracted live-layer rootfs (keeping the live layer's own
 `seed/seed.yaml`), and re-squash that as the replacement
 `minimal.standard.live.squashfs` — snapd then exists only in the live
-session, never in the installed system.
+session, never in the installed system. Finally replace
+`casper/install-sources.yaml` with a single-source config based on the
+minimal source (default, path `minimal.squashfs`, size = your
+`filesystem.size`): keeping the stock file makes the installer pick the
+enhanced-secureboot variation, whose fsimage layered remasters do not
+ship (this is what Cubic does).
 
 This preserves the stock bootloader/UEFI entries and replaces only the
 live-filesystem payload — the result boots and installs like the stock ISO.
