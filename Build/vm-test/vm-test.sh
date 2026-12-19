@@ -135,6 +135,11 @@ d-i passwd/username string ubuntu
 d-i passwd/user-password string ubuntu
 d-i passwd/user-password-again string ubuntu
 d-i user-setup/allow-password-weak boolean true
+d-i mirror/http/hostname string archive.ubuntu.com
+d-i mirror/http/directory string /ubuntu
+d-i clock-setup/zone string UTC
+ubiquity download_updates boolean false
+preseed/early_command string sed -i "s/^Exec=.*/Exec=sudo --preserve-env=DBUS_SESSION_BUS_ADDRESS,XDG_DATA_DIRS,XDG_RUNTIME_DIR sh -c 'ubiquity --automatic gtk_ui'/" /root/usr/share/applications/ubiquity.desktop
 d-i pkgsel/include string openssh-server
 d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
@@ -164,6 +169,11 @@ d-i passwd/username string ubuntu
 d-i passwd/user-password string ubuntu
 d-i passwd/user-password-again string ubuntu
 d-i user-setup/allow-password-weak boolean true
+d-i mirror/http/hostname string archive.ubuntu.com
+d-i mirror/http/directory string /ubuntu
+d-i clock-setup/zone string UTC
+ubiquity download_updates boolean false
+preseed/early_command string sed -i "s/^Exec=.*/Exec=sudo --preserve-env=DBUS_SESSION_BUS_ADDRESS,XDG_DATA_DIRS,XDG_RUNTIME_DIR sh -c 'ubiquity --automatic gtk_ui'/" /root/usr/share/applications/ubiquity.desktop
 d-i pkgsel/include string openssh-server
 d-i grub-installer/bootdev string /dev/sda
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
