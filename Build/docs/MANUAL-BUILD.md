@@ -129,8 +129,10 @@ into the same `rootfs`, step 4's `-map` targets
 `-lns minimal.squashfs /casper/minimal.standard.squashfs`. One extra
 step for layered images: the live installer is a snap, so before purging
 snapd from the installed root, copy snapd's package files (from
-`/var/lib/dpkg/info/snapd.list`) and `/var/lib/snapd/seed` into the
-extracted live-layer rootfs, and re-squash that as the replacement
+`/var/lib/dpkg/info/snapd.list`), its systemd wants symlinks, and the
+seeded snap blobs from `/var/lib/snapd/snaps` + `seed/snaps` into the
+extracted live-layer rootfs (keeping the live layer's own
+`seed/seed.yaml`), and re-squash that as the replacement
 `minimal.standard.live.squashfs` — snapd then exists only in the live
 session, never in the installed system.
 
