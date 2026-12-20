@@ -187,6 +187,11 @@ for cfg in "$TEST_DIR"/cfg/*; do
   [[ -f "$cfg" ]] || continue
   # Point the stock preseed file= token at our seed file too.
   sed -i 's|file=/cdrom/preseed/ubuntu\.seed|file=/cdrom/preseed/hephabuntu.seed|g' "$cfg"
+  # maybe-ubiquity (stock default entry) makes start-ubiquity-dm pass
+  # --greeter, which overrides --automatic and waits on the Try/Install
+  # page. Drop it (and only-ubiquity) so automatic-ubiquity from PARAMS
+  # is the only ubiquity token start-ubiquity-dm sees.
+  sed -i 's/\bmaybe-ubiquity\b//g; s/\bonly-ubiquity\b//g' "$cfg"
   sed -i "/linux.*vmlinuz/ s|\$| $PARAMS|; /^ *append/ s|\$| $PARAMS|" "$cfg"
   # 'autoinstall' must be a kernel parameter (before ---), otherwise the
   # installer stops to ask for confirmation / never picks the config up.
