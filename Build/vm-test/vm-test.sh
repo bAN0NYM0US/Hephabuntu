@@ -150,7 +150,7 @@ EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical console=ttyS0,115200"
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical user=ubuntu passwd=ubuntu console=ttyS0,115200"
 else
   echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
@@ -181,7 +181,7 @@ EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical console=ttyS0,115200"
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical user=ubuntu passwd=ubuntu console=ttyS0,115200"
 fi
 
 # Append kernel params to grub (linux lines) and isolinux (append lines).
