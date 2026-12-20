@@ -312,7 +312,7 @@ until ssh_guest true 2>/dev/null; do
   # installer rebooted — treat that as install-complete.
   n_banner=$(grep -ac 'Ubuntu .* LTS .* ttyS0' "$SERIAL" 2>/dev/null || true)
   n_banner="${n_banner//[!0-9]/}"
-  if [[ "$phase" == install && "${n_banner:-0}" -ge 2 ]]; then
+  if [[ "$phase" == install ]] && { [[ "${n_banner:-0}" -ge 2 ]] || grep -aq 'Installation complete\.' "$SERIAL" 2>/dev/null; }; then
     echo "Installer rebooted into the live CD again; booting installed system from disk"
     kill "$qemu_pid" 2>/dev/null; wait "$qemu_pid" 2>/dev/null; qemu_pid=""
     phase=installed
