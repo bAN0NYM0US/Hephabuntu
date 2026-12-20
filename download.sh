@@ -7,28 +7,35 @@
 # single installable ISO for you:
 #
 #   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
+#   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s
+#                                           # ^ no version: interactive menu
 #   ./download.sh 24                    # from a clone of this repo, too
-#   ./download.sh 22 --tag 22.0         # specific release tag (default: X.0)
+#   ./download.sh 22 --tag v1.0         # specific release tag (default: v1.0)
 #   ./download.sh 24 -o ~/Downloads/hephabuntu-24.0.iso
 #   ./download.sh 26 --keep-parts       # keep the .part* files afterwards
 #
-# Versions: 18, 20, 22, 24, 26 (also 18.0, 18.04, ... accepted; each maps
-# to its single GitHub Release tagged X.0). With no version, the newest
-# ISO in the latest release is used when unambiguous.
+# All versions' files live in the single "Hephabuntu v1.0" GitHub
+# Release; this script is the one downloader for every version — you
+# pick which one you want. Versions: 18, 20, 22, 24, 26 (18.0 / 18.04
+# spellings also accepted). HEPHABUNTU_VERSION env presets the choice.
 # Re-running resumes partial downloads and skips a verified ISO.
 set -euo pipefail
 
 REPO_SLUG="${HEPHABUNTU_REPO:-bAN0NYM0US/Hephabuntu}"
-VERSION_RAW=""; TAG=""; OUT=""; KEEP_PARTS=0
+VERSION_RAW="${HEPHABUNTU_VERSION:-}"; TAG=""; OUT=""; KEEP_PARTS=0; LATEST=0
 
 usage() {
-  echo "usage: download.sh [VERSION] [--tag TAG] [-o OUTPUT] [--keep-parts]"
-  echo "  VERSION   18 | 20 | 22 | 24 | 26 (or 18.0, 18.04, ...); default tag: X.0"
+  echo "usage: download.sh [VERSION] [--tag TAG] [--latest] [-o OUTPUT] [--keep-parts]"
+  echo "  VERSION   18 | 20 | 22 | 24 | 26 (or 18.0, 18.04, ...)"
+  echo "            omitted: pick from the interactive menu (terminal only)"
+  echo "  --tag     Release tag (default: v1.0, the unified Hephabuntu release)"
+  echo "  --latest  Use the latest Release instead of tag v1.0"
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tag) TAG="${2:?--tag needs a value}"; shift 2 ;;
+    --latest) LATEST=1; shift ;;
     -o|--output) OUT="${2:?--output needs a value}"; shift 2 ;;
     --keep-parts) KEEP_PARTS=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -37,9 +44,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Map any accepted spelling to the release-facing version X.0 (the
-# single GitHub Release per Ubuntu base). The installed OS itself only
-# ever says "Hephabuntu XX" — the .0 is release/ISO-filename naming.
+# Map any accepted spelling to the release-facing version X.0 (used in
+# the ISO/asset filenames inside the unified v1.0 Release). The
+# installed OS itself only ever says "Hephabuntu XX" — no suffix.
 case "$VERSION_RAW" in
   ""|latest) RELVER="" ;;
   18|18.0|18.04) RELVER="18.0" ;;
@@ -57,11 +64,11 @@ if [[ -n "${HEPHABUNTU_RELEASE_API:-}" ]]; then
   API_URL="$HEPHABUNTU_RELEASE_API"
 elif [[ -n "$TAG" ]]; then
   API_URL="https://api.github.com/repos/$REPO_SLUG/releases/tags/$TAG"
-elif [[ -n "$RELVER" ]]; then
-  # Each version lives in its own Release tagged X.0 — go straight there.
-  API_URL="https://api.github.com/repos/$REPO_SLUG/releases/tags/$RELVER"
-else
+elif [[ "$LATEST" == 1 ]]; then
   API_URL="https://api.github.com/repos/$REPO_SLUG/releases/latest"
+else
+  # One unified Release holds every version's files.
+  API_URL="https://api.github.com/repos/$REPO_SLUG/releases/tags/v1.0"
 fi
 
 TMPDIR_DL="$(mktemp -d)"
@@ -91,7 +98,7 @@ asset_url() { # asset_url <exact-name> -> url or empty
   return 1
 }
 
-# ---- pick a version if none was given
+# ---- pick a version if none was given: interactive menu when possible
 if [[ -z "$RELVER" ]]; then
   declare -a FOUND=()
   for n in "${NAMES[@]}"; do
@@ -99,15 +106,35 @@ if [[ -z "$RELVER" ]]; then
       FOUND+=("${BASH_REMATCH[1]}")
     fi
   done
+  [[ ${#FOUND[@]} -gt 0 ]] || { echo "error: no hephabuntu-*.iso.part00 assets found in release" >&2; exit 1; }
+  mapfile -t FOUND < <(printf '%s\n' "${FOUND[@]}" | sort -u -V)
   if [[ ${#FOUND[@]} -eq 1 ]]; then
     RELVER="${FOUND[0]}"
-  elif [[ ${#FOUND[@]} -gt 1 ]]; then
-    echo "error: multiple ISO versions in this release (${FOUND[*]}); specify one:" >&2
-    echo "  $0 26   # or 24, 22, 20, 18" >&2
-    exit 2
+  elif { true </dev/tty; } 2>/dev/null; then
+    # Interactive pick. NOTE: in `curl | bash` mode stdin is the script
+    # pipe, so the menu goes to stderr and the answer is read from the
+    # terminal (/dev/tty) — never from stdin.
+    {
+      echo "Available Hephabuntu versions in this release:"
+      for i in "${!FOUND[@]}"; do printf '  %d) Hephabuntu %s\n' "$((i+1))" "${FOUND[$i]%%.*}"; done
+    } >&2
+    while :; do
+      printf 'Select a version (number above, or type e.g. 26): ' >&2
+      IFS= read -r choice </dev/tty || { echo "error: no selection made" >&2; exit 2; }
+      choice="${choice//[[:space:]]/}"
+      if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#FOUND[@]} )); then
+        RELVER="${FOUND[choice-1]}"; break
+      fi
+      norm="${choice%%.*}"
+      for v in "${FOUND[@]}"; do
+        if [[ "${v%%.*}" == "$norm" ]]; then RELVER="$v"; break 2; fi
+      done
+      echo "Invalid choice: '$choice' — pick a number above or a listed version." >&2
+    done
   else
-    echo "error: no hephabuntu-*.iso.part00 assets found in release" >&2
-    exit 1
+    echo "error: multiple ISO versions in this release (${FOUND[*]}); specify one:" >&2
+    echo "  $0 26   # or 24, 22, 20, 18 (or set HEPHABUNTU_VERSION=26)" >&2
+    exit 2
   fi
 fi
 

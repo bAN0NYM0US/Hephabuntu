@@ -3,20 +3,24 @@
 ## The easy way: one command, one ISO
 
 GitHub caps each Release file at < 2 GiB (no total-size limit), and even
-stock Ubuntu ISOs are 2.5–6.5 GB — so each Hephabuntu ISO ships on its
-GitHub Release as split parts (`hephabuntu-18.0-desktop-amd64.iso.part00`,
-`.part01`, …). **You never download or join those parts by hand.** The
-repo-root `download.sh` does everything: finds the right Release, downloads
-all parts (resumable), verifies every part **and** the assembled ISO
-against the published SHA256 checksums, and leaves you with a single
-installable ISO:
+stock Ubuntu ISOs are 2.5–6.5 GB — so each Hephabuntu ISO ships in the
+unified **Hephabuntu v1.0** Release as split parts
+(`hephabuntu-18.0-desktop-amd64.iso.part00`, `.part01`, …), all versions
+in one Release. **You never download or join those parts by hand.** The
+repo-root `download.sh` — the one downloader for all versions — does
+everything: finds the Release, downloads all parts for the version you
+pick (resumable), verifies every part **and** the assembled ISO against
+the published SHA256 checksums, and leaves you with a single installable
+ISO:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18
 ```
 
-Replace `18` with `20`, `22`, `24` or `26` for the other versions. You end
-up with one file in the current directory, e.g.
+Replace `18` with `20`, `22`, `24` or `26` for the other versions — or
+omit the version entirely in a terminal and pick from the interactive
+menu of versions present in the Release. You end up with one file in
+the current directory, e.g.
 `hephabuntu-18.0-desktop-amd64.iso`, SHA256-verified, ready to flash. The
 part files are deleted afterwards (pass `--keep-parts` to keep them).
 Re-running the command resumes partial downloads and skips a verified ISO.
@@ -24,8 +28,9 @@ Re-running the command resumes partial downloads and skips a verified ISO.
 | Option | Effect |
 | :--- | :--- |
 | `18` / `20` / `22` / `24` / `26` | Version to download (also accepts `18.0`, `18.04`, …) |
-| _(none)_ | Uses the latest Release when it holds exactly one ISO |
-| `--tag 18.0` | Specific Release tag (default per version: `X.0`) |
+| _(none)_ | Interactive menu of the versions in the Release (terminal only; in scripts/CI it errors and lists the choices — or set `HEPHABUNTU_VERSION=26`) |
+| `--tag v1.0` | Specific Release tag (default: `v1.0`, the unified release) |
+| `--latest` | Use the newest Release instead of tag `v1.0` |
 | `-o ~/path/file.iso` | Output ISO path/name |
 | `--keep-parts` | Keep the downloaded `.partXX` files |
 

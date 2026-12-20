@@ -1,12 +1,12 @@
 # Hephabuntu 18 (release 18.0)
 
 Based on **Ubuntu 18.04.6 LTS** (Desktop, amd64). The OS reports itself
-only as `Hephabuntu 18`; "18.0" is the GitHub Release title/tag and the
-downloaded ISO's filename.
+only as `Hephabuntu 18`; "18.0" names this version's files inside the
+unified Hephabuntu v1.0 Release and its ISO filename.
 
 **Status:** first in the release sequence — build, VM test, upload, and
 download-script verification in progress. This page is finalized with the
-actual build results before the 18.0 Release is published.
+actual build results before the 18.0 files are published in Hephabuntu v1.0.
 
 ## Download
 

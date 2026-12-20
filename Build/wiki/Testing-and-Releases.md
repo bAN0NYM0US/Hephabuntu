@@ -1,11 +1,11 @@
 # Testing and releases
 
-Versions ship **oldest → newest** (18.0, then 20.0, 22.0, 24.0, 26.0),
-each only after the previous one is built, VM-tested, uploaded, and
-verified through the download script. There is **one GitHub Release per
-version**, tagged/titled `Hephabuntu X.0`; the `.0` is release-facing
-only (Release title + ISO filename) — the OS always reports
-`Hephabuntu XX`.
+Versions ship **oldest → newest** (18.0's files, then 20.0's, 22.0's,
+24.0's, 26.0's), each only after the previous one is built, VM-tested,
+uploaded, and verified through the download script. All files live in
+**one GitHub Release — Hephabuntu v1.0** (tag `v1.0`); each version's
+assets are named `hephabuntu-X.0-…`, so the per-version `.0` appears
+only in ISO/asset filenames — the OS always reports `Hephabuntu XX`.
 
 ## Automated VM test
 
@@ -47,17 +47,19 @@ images are larger, so `Build/release-split.sh` splits each built ISO
 into 1800 MiB parts named for the release
 (`hephabuntu-18.0-desktop-amd64.iso.part00`, …) with a reassembled-image
 SHA256, writes `REASSEMBLE.txt`, and renames the compatibility sheet to
-`hephabuntu-18.0-compatibility.tsv`. Publishing is one `gh` command
-(the script prints it):
+`hephabuntu-18.0-compatibility.tsv`. Publishing (`release-split.sh` prints both commands):
 
 ```bash
-gh release create 18.0 --repo bAN0NYM0US/Hephabuntu \
-  --title "Hephabuntu 18.0" output/release-parts/hephabuntu-18.0-desktop-amd64.iso/*
+# first version only — create the unified Release:
+gh release create v1.0 --repo bAN0NYM0US/Hephabuntu --title "Hephabuntu v1.0" <notes>
+# every version — upload its files into the same Release:
+gh release upload v1.0 output/release-parts/hephabuntu-18.0-desktop-amd64.iso/*
 ```
 
-Users never handle parts manually — the repo-root downloader fetches
-the Release tagged `X.0` for their version, verifies parts + assembled
-ISO, and writes the single ISO:
+Users never handle parts manually — the repo-root downloader (the one
+downloader for all versions) fetches their chosen version's files from
+the v1.0 Release — interactive menu when no version is given — verifies
+parts + assembled ISO, and writes the single ISO:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18

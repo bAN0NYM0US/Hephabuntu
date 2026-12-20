@@ -1,14 +1,13 @@
 # Hephabuntu 26 (release 26.0)
 
 Based on **Ubuntu 26.04.1 LTS** (Desktop, amd64). The OS reports itself
-only as `Hephabuntu 26`; "26.0" is the GitHub Release title/tag and the
-downloaded ISO's filename.
+only as `Hephabuntu 26`; "26.0" names this version's files inside the
+unified Hephabuntu v1.0 Release and its ISO filename.
 
 **Status:** built and passed the automated VM smoke test (12/12 checks).
 Final rebuild with the current customization (adds the fastfetch default
 config), retest, upload, and download-script verification run last in the
-oldest → newest sequence; this page is refreshed before the 26.0 Release
-is published.
+oldest → newest sequence; this page is refreshed before the 26.0 files are published in Hephabuntu v1.0.
 
 ## Download
 
