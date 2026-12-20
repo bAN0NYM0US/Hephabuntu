@@ -208,6 +208,15 @@ if [[ "${INSTALL_DOCKER_DESKTOP:-0}" == 1 ]]; then
   else skip "docker-desktop" "deb install failed; Engine+Compose used"; fi
 fi
 if ! dpkg -s docker-ce >/dev/null 2>&1; then
+  # Casper creates the live-session user with GID 999; docker's postinst
+  # otherwise claims 999 for the docker group (system groups allocate
+  # downward) and breaks live user creation on older rootfses (22.04).
+  # Pre-create the group at 1001 so the package postinst keeps it.
+  if ! getent group docker >/dev/null 2>&1; then
+    groupadd -g 1001 docker 2>/dev/null || groupadd docker 2>/dev/null || true
+  elif [[ "$(getent group docker | cut -d: -f3)" == 999 && -f /tmp/hephabuntu-build ]]; then
+    groupmod -g 1001 docker 2>/dev/null || true
+  fi
   # Docker CE apt repo (best effort per release), falling back to docker.io.
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL "https://download.docker.com/linux/ubuntu/gpg" -o /etc/apt/keyrings/docker.asc 2>/dev/null \
