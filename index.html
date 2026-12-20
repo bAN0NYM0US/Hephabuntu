@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hephabuntu — Snap-free Ubuntu, forged for the homelab</title>
+<meta name="description" content="Hephabuntu is a snap-free Ubuntu LTS desktop preconfigured for homelab/self-hosting, local AI and remote gaming. One command downloads your version as a single verified ISO.">
+<link rel="icon" href="assets/hu_logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="./">
+    <img src="assets/hu_logo.png" alt="Hephabuntu logo">
+    <span>HEPHABUNTU</span>
+  </a>
+  <nav>
+    <a href="#download">Download</a>
+    <a href="#inside">What's inside</a>
+    <a href="#versions">Versions</a>
+    <a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki">Wiki</a>
+    <a href="https://github.com/bAN0NYM0US/Hephabuntu/releases">Releases</a>
+    <a href="https://github.com/bAN0NYM0US/Hephabuntu">GitHub</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-art" aria-hidden="true"></div>
+  <div class="container hero-inner">
+    <p class="kicker">ヒーファブントゥ ・ SNAP-FREE UBUNTU ・ EST. 2026</p>
+    <h1>HEPHA<span>BUNTU</span></h1>
+    <p class="tagline">Ubuntu, forged in fire — then the snaps<br>were thrown into the furnace.</p>
+    <p class="sub">A snap-free Ubuntu LTS desktop preconfigured for homelab
+    self-hosting, local AI, and remote gaming — reached from macOS, iOS and
+    iPadOS over Tailscale. Official Ubuntu updates keep working exactly as
+    stock; snapd doesn't exist here.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#download">Get the ISO ↓</a>
+      <a class="btn" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Installation">Install guide</a>
+    </div>
+  </div>
+  <p class="vtext" aria-hidden="true">スナップフリー・フォージド</p>
+</section>
+
+<div class="sun-divider" aria-hidden="true"><i></i></div>
+
+<main>
+<section id="download" class="container">
+  <h2><span class="jp">ダウンロード</span> Download — one command, one ISO</h2>
+  <p class="lede">GitHub caps each release file at &lt;2&nbsp;GiB, so every ISO
+  ships as split parts inside the single <strong>Hephabuntu&nbsp;v1.0</strong>
+  Release. You'll never touch the parts: the downloader fetches them all,
+  verifies every SHA256, and assembles <em>one</em> installable ISO.
+  Run it with no version in a terminal and it offers a menu — pick yours.</p>
+
+  <div class="cards">
+    <article class="card">
+      <h3>18</h3><p class="base">Ubuntu 18.04.6 LTS</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18</code></div>
+      <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18">Copy command</button>
+      <a class="wiki-link" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-18">Change log →</a>
+    </article>
+    <article class="card">
+      <h3>20</h3><p class="base">Ubuntu 20.04.6 LTS</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 20</code></div>
+      <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 20">Copy command</button>
+      <a class="wiki-link" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-20">Change log →</a>
+    </article>
+    <article class="card">
+      <h3>22</h3><p class="base">Ubuntu 22.04.5 LTS</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 22</code></div>
+      <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 22">Copy command</button>
+      <a class="wiki-link" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-22">Change log →</a>
+    </article>
+    <article class="card">
+      <h3>24</h3><p class="base">Ubuntu 24.04.5 LTS</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 24</code></div>
+      <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 24">Copy command</button>
+      <a class="wiki-link" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-24">Change log →</a>
+    </article>
+    <article class="card">
+      <h3>26</h3><p class="base">Ubuntu 26.04.1 LTS</p>
+      <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26</code></div>
+      <button class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26">Copy command</button>
+      <a class="wiki-link" href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-26">Change log →</a>
+    </article>
+  </div>
+  <p class="note">Manual assembly, flashing, checksums and first-boot notes:
+  <a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Installation">Installation wiki</a>.
+  Prefer building from official upstream images? The whole build is scripted
+  in <a href="https://github.com/bAN0NYM0US/Hephabuntu/tree/main/Build">Build/</a> —
+  or convert a stock Ubuntu install with the same one script.</p>
+</section>
+
+<div class="sun-divider small" aria-hidden="true"><i></i></div>
+
+<section id="inside" class="container">
+  <h2><span class="jp">中身</span> What's inside</h2>
+  <div class="features">
+    <article><h3>🚫 Snap-free, permanently</h3>
+      <p>snapd purged and pinned out in every build — no Snap Store, no snap
+      Firefox, nothing snap-based to update or break.</p></article>
+    <article><h3>🐳 Homelab Docker stack</h3>
+      <p>Docker Engine plus a ready Compose file in <code>/opt/hephabuntu/stack</code>:
+      Plex, Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG.
+      Images pull on first <code>up</code>.</p></article>
+    <article><h3>🕹 RetroArch, configured</h3>
+      <p>RetroArch is the one emulator stack: PS1, PS2 and PSP libretro cores
+      preinstalled and configured to work out of the box.</p></article>
+    <article><h3>🦊 Firefox, the deb way</h3>
+      <p>Native apt Firefox ESR (Mozilla Team PPA on 22.04+) instead of the
+      snap — your bookmarks work, your updates stay official.</p></article>
+    <article><h3>🌸 Forged identity</h3>
+      <p><code>Hephabuntu XX</code> branding everywhere it matters, repo
+      wallpaper &amp; logo, and fastfetch wearing the Hephabuntu ASCII sun
+      in every terminal.</p></article>
+    <article><h3>🔄 Updates intact</h3>
+      <p>Official Ubuntu archives are never touched — <code>apt update</code>
+      pulls exactly what stock Ubuntu would. Only snap is gone.</p></article>
+  </div>
+</section>
+
+<div class="sun-divider small" aria-hidden="true"><i></i></div>
+
+<section id="versions" class="container">
+  <h2><span class="jp">版</span> Versions</h2>
+  <p class="lede">One Release — <strong>Hephabuntu v1.0</strong> — holds every
+  build, published oldest → newest. The OS only ever says
+  <code>Hephabuntu XX</code>; the <code>.0</code> lives in ISO filenames.</p>
+  <table>
+    <thead><tr><th>ISO</th><th>Base</th><th>Change log</th></tr></thead>
+    <tbody>
+      <tr><td>hephabuntu-18.0</td><td>Ubuntu 18.04.6 LTS</td><td><a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-18">Hephabuntu 18</a></td></tr>
+      <tr><td>hephabuntu-20.0</td><td>Ubuntu 20.04.6 LTS</td><td><a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-20">Hephabuntu 20</a></td></tr>
+      <tr><td>hephabuntu-22.0</td><td>Ubuntu 22.04.5 LTS</td><td><a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-22">Hephabuntu 22</a></td></tr>
+      <tr><td>hephabuntu-24.0</td><td>Ubuntu 24.04.5.1 LTS</td><td><a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-24">Hephabuntu 24</a></td></tr>
+      <tr><td>hephabuntu-26.0</td><td>Ubuntu 26.04.1 LTS</td><td><a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki/Hephabuntu-26">Hephabuntu 26</a></td></tr>
+    </tbody>
+  </table>
+</section>
+</main>
+
+<footer>
+  <img class="footer-art" src="assets/fastfetch_full.png" alt="Hephabuntu striped-sun emblem over Mt. Fuji and cherry blossoms">
+  <div class="container foot">
+    <p class="foot-big">FORGED, NOT SNAPPED. <span class="jp">鍛造された、スナップじゃない。</span></p>
+    <nav>
+      <a href="https://github.com/bAN0NYM0US/Hephabuntu">GitHub</a> ·
+      <a href="https://github.com/bAN0NYM0US/Hephabuntu/wiki">Wiki</a> ·
+      <a href="https://github.com/bAN0NYM0US/Hephabuntu/releases">Releases</a>
+    </nav>
+    <p class="fine">Hephabuntu is an independent community project and is not
+    affiliated with Canonical or the Ubuntu project. Ubuntu is the base;
+    the forge fire is ours.</p>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var text = btn.getAttribute('data-copy');
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta); done();
+    }
+  });
+});
+</script>
+</body>
+</html>
