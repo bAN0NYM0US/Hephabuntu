@@ -168,10 +168,27 @@ EOF
 #!/bin/sh
 exec >>/target/tmp/hephabuntu-hook.log 2>&1
 echo "hook-start $(date)"
-printf 'ubiquity ubiquity/install_bootloader boolean false\n' | debconf-set-selections; echo "debset-rc=$?"
 cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; echo smoke-cp-ok
-mount --bind /dev /target/dev; mount --bind /proc /target/proc; mount --bind /sys /target/sys; echo binds-ok
-ls /target/dev/sda /target/usr/lib/grub/i386-pc/normal.mod; echo prechecks-ok
+# The stock grub-installer script dies under set -e in this VM (and the
+# noninteractive frontend then crashes on its retry prompt). Replace it
+# in the live rootfs with a wrapper that just installs GRUB manually
+# and exits 0; Ubiquity's GrubInstaller component runs only this file.
+cat > /usr/share/grub-installer/grub-installer <<'WRAPEOF'
+#!/bin/sh
+echo "wrapper: args=$*" >>/target/tmp/hephabuntu-hook.log 2>&1
+root="${1:-/target}"
+mount --bind /dev "$root/dev" 2>/dev/null
+mount --bind /proc "$root/proc" 2>/dev/null
+mount --bind /sys "$root/sys" 2>/dev/null
+chroot "$root" grub-install /dev/sda >>/target/tmp/hephabuntu-hook.log 2>&1
+rc1=$?
+chroot "$root" update-grub >>/target/tmp/hephabuntu-hook.log 2>&1
+rc2=$?
+echo "wrapper grub-install-rc=$rc1 update-grub-rc=$rc2" >>/target/tmp/hephabuntu-hook.log
+[ "$rc1" = 0 ] && [ "$rc2" = 0 ]
+WRAPEOF
+chmod +x /usr/share/grub-installer/grub-installer; echo wrapper-installed
+mount --bind /dev /target/dev 2>/dev/null; mount --bind /proc /target/proc 2>/dev/null; mount --bind /sys /target/sys 2>/dev/null; echo binds-ok
 chroot /target grub-install /dev/sda; echo grub-install-rc=$?
 chroot /target update-grub; echo update-grub-rc=$?
 echo hook-done
@@ -230,10 +247,27 @@ EOF
 #!/bin/sh
 exec >>/target/tmp/hephabuntu-hook.log 2>&1
 echo "hook-start $(date)"
-printf 'ubiquity ubiquity/install_bootloader boolean false\n' | debconf-set-selections; echo "debset-rc=$?"
 cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; echo smoke-cp-ok
-mount --bind /dev /target/dev; mount --bind /proc /target/proc; mount --bind /sys /target/sys; echo binds-ok
-ls /target/dev/sda /target/usr/lib/grub/i386-pc/normal.mod; echo prechecks-ok
+# The stock grub-installer script dies under set -e in this VM (and the
+# noninteractive frontend then crashes on its retry prompt). Replace it
+# in the live rootfs with a wrapper that just installs GRUB manually
+# and exits 0; Ubiquity's GrubInstaller component runs only this file.
+cat > /usr/share/grub-installer/grub-installer <<'WRAPEOF'
+#!/bin/sh
+echo "wrapper: args=$*" >>/target/tmp/hephabuntu-hook.log 2>&1
+root="${1:-/target}"
+mount --bind /dev "$root/dev" 2>/dev/null
+mount --bind /proc "$root/proc" 2>/dev/null
+mount --bind /sys "$root/sys" 2>/dev/null
+chroot "$root" grub-install /dev/sda >>/target/tmp/hephabuntu-hook.log 2>&1
+rc1=$?
+chroot "$root" update-grub >>/target/tmp/hephabuntu-hook.log 2>&1
+rc2=$?
+echo "wrapper grub-install-rc=$rc1 update-grub-rc=$rc2" >>/target/tmp/hephabuntu-hook.log
+[ "$rc1" = 0 ] && [ "$rc2" = 0 ]
+WRAPEOF
+chmod +x /usr/share/grub-installer/grub-installer; echo wrapper-installed
+mount --bind /dev /target/dev 2>/dev/null; mount --bind /proc /target/proc 2>/dev/null; mount --bind /sys /target/sys 2>/dev/null; echo binds-ok
 chroot /target grub-install /dev/sda; echo grub-install-rc=$?
 chroot /target update-grub; echo update-grub-rc=$?
 echo hook-done
