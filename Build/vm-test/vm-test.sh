@@ -156,11 +156,14 @@ d-i grub-installer/bootdev string /dev/sda
 d-i grub-installer/install_devices multiselect /dev/sda
 d-i grub-installer/force boolean true
 # Ubiquity's grub-installer script dies under set -e in this VM and the
-# noninteractive frontend then crashes on its retry prompt, and Ubiquity
-# has no preseed/late_command support. So: skip its bootloader step
-# (install_bootloader=false above) and drop a target-config hook (run by
-# Ubiquity before the bootloader stage) that installs GRUB manually.
-preseed/early_command string mkdir -p /root/usr/lib/ubiquity/target-config; printf '%s\n' '#!/bin/sh' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /root/usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /root/usr/lib/ubiquity/target-config/99hephabuntu-grub
+# noninteractive frontend then crashes on its retry prompt; Ubiquity has
+# no preseed/late_command support, and casper preseed values for
+# ubiquity/* questions don't survive into the live debconf DB (template
+# defaults win). partman/early_command is a real d-i hook that runs in
+# the live session before plugininstall: it drops a target-config hook
+# (run by Ubiquity before its bootloader stage) that re-sets
+# install_bootloader=false at runtime and installs GRUB manually.
+d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections 2>/dev/null' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -204,11 +207,14 @@ d-i grub-installer/bootdev string /dev/sda
 d-i grub-installer/install_devices multiselect /dev/sda
 d-i grub-installer/force boolean true
 # Ubiquity's grub-installer script dies under set -e in this VM and the
-# noninteractive frontend then crashes on its retry prompt, and Ubiquity
-# has no preseed/late_command support. So: skip its bootloader step
-# (install_bootloader=false above) and drop a target-config hook (run by
-# Ubiquity before the bootloader stage) that installs GRUB manually.
-preseed/early_command string mkdir -p /root/usr/lib/ubiquity/target-config; printf '%s\n' '#!/bin/sh' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /root/usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /root/usr/lib/ubiquity/target-config/99hephabuntu-grub
+# noninteractive frontend then crashes on its retry prompt; Ubiquity has
+# no preseed/late_command support, and casper preseed values for
+# ubiquity/* questions don't survive into the live debconf DB (template
+# defaults win). partman/early_command is a real d-i hook that runs in
+# the live session before plugininstall: it drops a target-config hook
+# (run by Ubiquity before its bootloader stage) that re-sets
+# install_bootloader=false at runtime and installs GRUB manually.
+d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections 2>/dev/null' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
