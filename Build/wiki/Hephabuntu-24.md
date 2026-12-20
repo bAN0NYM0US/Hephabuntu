@@ -24,7 +24,9 @@ One command → one verified `hephabuntu-24.0-desktop-amd64.iso`. See
   (plus a `HEPHABUNTU=24.04` marker). Boot-menu entry titles say
   Hephabuntu 24; installer file paths are never rewritten.
 - Ships the repo artwork at `/usr/share/backgrounds/hephabuntu/`
-  (`hu_wallpaper.png`, `hu_logo.png`).
+  (`hu_wallpaper.png`, `hu_logo.png`). The repo wallpaper **is** the
+  default desktop wallpaper (system dconf default) — every stock Ubuntu
+  wallpaper is removed.
 - **Terminal:** fastfetch is installed (upstream .deb — apt has no
   fastfetch on 24.04) with the Hephabuntu ASCII art at
   `/usr/share/hephabuntu/fastfetch_ascii.txt`. The final rebuild adds the

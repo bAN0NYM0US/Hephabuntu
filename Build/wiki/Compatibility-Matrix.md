@@ -29,6 +29,10 @@ Headlines:
   zsh + oh-my-zsh + powerlevel10k, gnome-tweaks, JetBrains Mono Nerd
   Font, Docker Engine, and the media Compose stack (Plex,
   Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG).
+- **Slim image:** the repo wallpaper is the only wallpaper (stock ones
+  removed), English locales only, documentation bulk stripped, and stock
+  apps outside the manifest (LibreOffice, Thunderbird, GNOME games)
+  purged — the lightest image that still ships everything in use.
 - **22.04 / 24.04 / 26.04:** also Steam from apt (verified in the built
   images). RetroArch with PS1/PS2/PSP cores lands with the final
   rebuilds in the release sequence.

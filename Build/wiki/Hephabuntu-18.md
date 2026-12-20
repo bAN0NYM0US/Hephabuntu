@@ -23,7 +23,9 @@ One command → one verified `hephabuntu-18.0-desktop-amd64.iso`. See
   (plus a `HEPHABUNTU=18.04` marker). Boot-menu entry titles say
   Hephabuntu 18; installer file paths are never rewritten.
 - Ships the repo artwork at `/usr/share/backgrounds/hephabuntu/`
-  (`hu_wallpaper.png`, `hu_logo.png`).
+  (`hu_wallpaper.png`, `hu_logo.png`). The repo wallpaper **is** the
+  default desktop wallpaper (system dconf default) — every stock Ubuntu
+  wallpaper is removed.
 - **Terminal:** the Hephabuntu ASCII art ships at
   `/usr/share/hephabuntu/fastfetch_ascii.txt`, and new accounts get a
   default fastfetch config (`/etc/skel/.config/fastfetch/config.jsonc`)

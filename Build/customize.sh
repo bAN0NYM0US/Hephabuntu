@@ -74,6 +74,36 @@ for f in hu_wallpaper.png hu_logo.png; do
     cp "$SRC/assets/$f" "/usr/share/backgrounds/hephabuntu/$f" && rec "asset:$f" INSTALLED ""
   fi
 done
+if [[ -f /usr/share/backgrounds/hephabuntu/hu_wallpaper.png ]]; then
+  # The repo wallpaper IS the desktop default (system-wide dconf default
+  # + a gnome-background-properties entry), and every stock wallpaper is
+  # removed — one wallpaper, lightest image.
+  mkdir -p /etc/dconf/db/local.d /usr/share/gnome-background-properties
+  {
+    echo "[org/gnome/desktop/background]"
+    echo "picture-uri='file:///usr/share/backgrounds/hephabuntu/hu_wallpaper.png'"
+    [[ "$MAJOR" -ge 22 ]] && echo "picture-uri-dark='file:///usr/share/backgrounds/hephabuntu/hu_wallpaper.png'"
+  } > /etc/dconf/db/local.d/00-hephabuntu-wallpaper
+  dconf update >/dev/null 2>&1 || true
+  cat > /usr/share/gnome-background-properties/hephabuntu.xml <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Hephabuntu</name>
+    <filename>/usr/share/backgrounds/hephabuntu/hu_wallpaper.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#3a0e2e</pcolor>
+    <scolor>#3a0e2e</scolor>
+  </wallpaper>
+</wallpapers>
+EOF
+  find /usr/share/backgrounds \( -type f -o -type l \) ! -path '*/hephabuntu/*' -delete 2>/dev/null || true
+  find /usr/share/backgrounds -mindepth 1 -type d -empty -delete 2>/dev/null || true
+  find /usr/share/gnome-background-properties -type f -name '*.xml' ! -name 'hephabuntu.xml' -delete 2>/dev/null || true
+  rec "wallpaper-default" INSTALLED "hu_wallpaper.png is the default; stock wallpapers removed"
+fi
 if [[ -f "$SRC/assets/fastfetch_ascii.txt" ]]; then
   mkdir -p /usr/share/hephabuntu /etc/skel/.config/fastfetch
   cp "$SRC/assets/fastfetch_ascii.txt" /usr/share/hephabuntu/fastfetch_ascii.txt
@@ -295,6 +325,39 @@ if [[ "${INSTALL_AI_TOOLS:-0}" == 1 ]]; then
 else
   skip "comfyui" "INSTALL_AI_TOOLS=1 for clone; GPU deps are first-run (wiki)"
   skip "automatic1111" "INSTALL_AI_TOOLS=1 for clone; GPU deps are first-run (wiki)"
+fi
+
+# --------------------------------------------------------------------- slimming
+# Lightest image that still has everything Hephabuntu uses: non-English
+# locales/language packs, documentation bulk, and stock desktop apps
+# that are not in the manifest (LibreOffice, Thunderbird, GNOME games)
+# are removed. Stock wallpapers go in the assets block above.
+say "Slimming: English locales only, doc bulk, unused stock apps"
+for p in $(dpkg-query -W -f='${Package}\n' 'language-pack-*' 2>/dev/null | grep -v -E -- '-en$|-en-|^language-pack-en' || true); do
+  apt-get purge -y "$p" >/dev/null 2>&1 || true
+done
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true
+find /usr/share/i18n/locales -type f ! -name 'en_*' ! -name 'C' ! -name 'POSIX' -delete 2>/dev/null || true
+find /usr/share/man -mindepth 1 -maxdepth 1 -type d ! -name 'man*' ! -name 'en*' -exec rm -rf {} + 2>/dev/null || true
+rec "slim:locales" INSTALLED "en only (language packs, locale data, man i18n removed)"
+# Documentation bulk (copyright files stay — legally required to ship).
+find /usr/share/doc -type f \( -name 'changelog*.gz' -o -name 'changelog*.html' -o -name 'README*' -o -name '*.txt' \) -delete 2>/dev/null || true
+rec "slim:docs" INSTALLED "changelogs/readmes removed, copyright kept"
+slim_pkgs=""
+for c in libreoffice thunderbird aisleriot gnome-mahjongg gnome-mines gnome-sudoku quadrapassel gnome-klotski gnome-taquin gnome-robots gnome-tetravex five-or-more; do
+  dpkg -s "$c" >/dev/null 2>&1 && slim_pkgs="$slim_pkgs $c"
+done
+for pat in 'libreoffice-*' 'thunderbird-*'; do
+  for p in $(dpkg-query -W -f='${Package}\n' "$pat" 2>/dev/null || true); do
+    dpkg -s "$p" >/dev/null 2>&1 && slim_pkgs="$slim_pkgs $p"
+  done
+done
+if [[ -n "${slim_pkgs// /}" ]]; then
+  apt-get purge -y $slim_pkgs >/dev/null 2>&1 || true
+  apt-get autoremove -y >/dev/null 2>&1 || true
+  rec "slim:stock-apps" INSTALLED "purged:${slim_pkgs}"
+else
+  rec "slim:stock-apps" SKIPPED "none present"
 fi
 
 # --------------------------------------------------------------------- finish
