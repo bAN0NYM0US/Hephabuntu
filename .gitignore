@@ -9,3 +9,6 @@ Build/work/
 Build/output/
 vm-test-*/
 Hephabuntu-build-work/
+
+# User-supplied RetroArch system files (never commit)
+Build/assets/bios/
