@@ -320,8 +320,9 @@ if [[ "$METHOD" == docker ]]; then
     ln -s ../run/systemd/resolve/stub-resolv.conf /build/rootfs/etc/resolv.conf
     chroot /build/rootfs dpkg-query -W -f='\${binary:Package} \${Version}\n' > /work/extract-$MAJOR/filesystem.manifest || true
     du -sb /build/rootfs | awk '{print \$1}' > /work/extract-$MAJOR/filesystem.size
-    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress -e proc sys
-    [ ! -d /build/live-rootfs ] || mksquashfs /build/live-rootfs /work/extract-$MAJOR/minimal.standard.live.squashfs.new -noappend -comp xz -b 1048576 -no-progress -e proc sys
+    mkdir -p /build/rootfs/proc /build/rootfs/sys
+    mksquashfs /build/rootfs /work/extract-$MAJOR/$(basename "$PACK_IMG") -noappend -comp xz -b 1048576 -no-progress
+    [ ! -d /build/live-rootfs ] || { mkdir -p /build/live-rootfs/proc /build/live-rootfs/sys; mksquashfs /build/live-rootfs /work/extract-$MAJOR/minimal.standard.live.squashfs.new -noappend -comp xz -b 1048576 -no-progress; }
   "
 else
   SNAP() { if [[ "$METHOD" == sudo ]]; then sudo "$@"; else "$@"; fi; }
@@ -334,10 +335,12 @@ else
   fi
   SNAP bash -c "chroot '$ROOTFS' dpkg-query -W -f='\${binary:Package} \${Version}\n' > '$WORK/filesystem.manifest' || true"
   SNAP bash -c "du -sb '$ROOTFS' | awk '{print \$1}' > '$WORK/filesystem.size'" || echo 0 > "$WORK/filesystem.size"
-  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys
-  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress -e proc sys; fi
+  SNAP mkdir -p "$ROOTFS/proc" "$ROOTFS/sys"
+  if [[ "$METHOD" == sudo ]]; then sudo mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress
+  else unshare -rm mksquashfs "$ROOTFS" "$PACK_IMG" -noappend -comp xz -b 1048576 -no-progress; fi
   if [[ "$LAYOUT" == layered && "$METHOD" == sudo && -d "$WORK/live-rootfs" ]]; then
-    sudo mksquashfs "$WORK/live-rootfs" "$WORK/minimal.standard.live.squashfs.new" -noappend -comp xz -b 1048576 -no-progress -e proc sys
+    sudo mkdir -p "$WORK/live-rootfs/proc" "$WORK/live-rootfs/sys"
+    sudo mksquashfs "$WORK/live-rootfs" "$WORK/minimal.standard.live.squashfs.new" -noappend -comp xz -b 1048576 -no-progress
   fi
 fi
 [[ -s "$WORK/filesystem.manifest" ]] || cp "$EXTRACT/casper/filesystem.manifest" "$WORK/filesystem.manifest" 2>/dev/null || true
