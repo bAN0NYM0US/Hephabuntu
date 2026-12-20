@@ -1,5 +1,12 @@
 # Testing and releases
 
+Versions ship **oldest → newest** (18.0, then 20.0, 22.0, 24.0, 26.0),
+each only after the previous one is built, VM-tested, uploaded, and
+verified through the download script. There is **one GitHub Release per
+version**, tagged/titled `Hephabuntu X.0`; the `.0` is release-facing
+only (Release title + ISO filename) — the OS always reports
+`Hephabuntu XX`.
+
 ## Automated VM test
 
 ```bash
@@ -10,13 +17,16 @@ cd Build
 
 - **≥ 24.04:** Ubuntu Desktop installer *autoinstall* from a NoCloud
   `CIDATA` seed ISO (user `ubuntu`/`ubuntu`, SSH on).
-- **≤ 22.04:** Ubiquity *preseed* embedded in a test copy of the ISO.
-- The shipped ISO is never modified — the test harness `xorriso`-maps
-  boot-config kernel parameters into a throwaway copy, boots it in
-  QEMU/KVM with a 40 GiB sparse test disk, waits for SSH
-  (`127.0.0.1:2222`), and runs `vm-test/smoke-test.sh` in the guest:
-  pretty name `Hephabuntu XX`, snapd gone, GRUB timeout, core packages,
-  ssh/docker present, compatibility matrix present.
+- **≤ 22.04:** Ubiquity *preseed* on a test copy of the ISO, booted with
+  the `automatic-ubiquity` kernel token (the harness also strips the
+  stock `maybe-ubiquity`/`only-ubiquity` tokens, which would otherwise
+  force the Try/Install greeter page back on).
+- The shipped ISO is never modified — the harness `xorriso`-maps test
+  config into a throwaway copy, boots it in QEMU/KVM with a 40 GiB sparse
+  test disk, waits for SSH (`127.0.0.1:2222`), and runs
+  `vm-test/smoke-test.sh` in the guest: pretty name `Hephabuntu XX`,
+  snapd gone, GRUB timeout, core packages, ssh/docker present,
+  compatibility matrix present.
 - Logs: `output/vm-test-<ver>-smoke.log`, serial console + test disk kept
   under `vm-test-<major>/` in the work dir for inspection.
 
@@ -33,14 +43,30 @@ exploratory pass by a human is still recommended before publishing.
 | Actions artifacts / Packages | 500 MB each | ❌ Not ISO hosting |
 
 Stock ISOs alone are 2.5 GB (18.04.6) to 6.5 GB (26.04.1) and customized
-images are larger, so `release-split.sh` splits each ISO into 1800 MiB
-parts with a reassembled-image SHA256. Downloaders run:
+images are larger, so `Build/release-split.sh` splits each built ISO
+into 1800 MiB parts named for the release
+(`hephabuntu-18.0-desktop-amd64.iso.part00`, …) with a reassembled-image
+SHA256, writes `REASSEMBLE.txt`, and renames the compatibility sheet to
+`hephabuntu-18.0-compatibility.tsv`. Publishing is one `gh` command
+(the script prints it):
 
 ```bash
-cat hephabuntu-24.04-desktop-amd64.iso.part* > hephabuntu-24.04-desktop-amd64.iso
-sha256sum -c SHA256SUMS.txt
+gh release create 18.0 --repo bAN0NYM0US/Hephabuntu \
+  --title "Hephabuntu 18.0" output/release-parts/hephabuntu-18.0-desktop-amd64.iso/*
 ```
 
-Attach the parts, `SHA256SUMS.txt`, `SHA256SUMS-parts.txt`, and the
-per-version `hephabuntu-<ver>-compatibility.tsv` (from the build output)
-to the Release, with the reassembly instructions in the release notes.
+Users never handle parts manually — the repo-root downloader fetches
+the Release tagged `X.0` for their version, verifies parts + assembled
+ISO, and writes the single ISO:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18
+```
+
+**Release verification (required before moving to the next version):**
+after uploading, run that exact one-liner in a clean directory, confirm
+it prints `SHA256 verified: …` matching the Release's
+`SHA256SUMS-hephabuntu-X.0-desktop-amd64.iso.txt`, and boot-check the
+assembled ISO file itself. Manual reassembly
+(`cat hephabuntu-18.0-desktop-amd64.iso.part* > …` +
+`sha256sum -c SHA256SUMS.txt`) must agree.

@@ -2,29 +2,44 @@
 
 The build is **best-effort per version**: everything that genuinely works
 for a release is installed, and every skip is logged in the image at
-`/opt/hephabuntu/compatibility.tsv` (and copied out beside the ISO as
-`hephabuntu-<version>-compatibility.tsv`). The full per-version table —
-source of truth for these wiki headlines — is
+`/opt/hephabuntu/compatibility.tsv` (and copied to the Release as
+`hephabuntu-<X.0>-compatibility.tsv`). Each version's wiki page is the
+human-readable record of its build — what was branded, removed, added,
+tweaked, attempted, and skipped:
+
+- [[Hephabuntu-18]] — Ubuntu 18.04.6 base
+- [[Hephabuntu-20]] — Ubuntu 20.04.6 base
+- [[Hephabuntu-22]] — Ubuntu 22.04.5 base
+- [[Hephabuntu-24]] — Ubuntu 24.04.5.1 base
+- [[Hephabuntu-26]] — Ubuntu 26.04.1 base
+
+The full per-version expectations also live in
 [`Build/docs/COMPATIBILITY.md`](https://github.com/bAN0NYM0US/Hephabuntu/blob/main/Build/docs/COMPATIBILITY.md)
 in the repo.
 
 Headlines:
 
-- **All revisions:** pretty name `Hephabuntu XX`, GRUB timeout 0,
-  snapd/snap-store removed and pinned out, native apt Firefox,
-  oh-my-zsh + powerlevel10k, fastfetch (+ repo ASCII logo), curl,
-  openssh-server, gnome-tweaks, Docker Engine, and the media Compose
-  stack (Plex, Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, SearXNG;
-  Open WebUI where the container runtime is new enough).
-- **22.04 / 24.04 / 26.04:** closest to the full README manifest —
-  Steam, PCSX2 and the GNOME extensions from apt.
-- **18.04 / 20.04 (EOL):** archives/PPAs have largely moved or vanished;
-  expect logged skips for Steam/PPA-only items. Ubuntu Pro extends
-  security updates for these.
+- **All revisions:** pretty name `Hephabuntu XX` (the `.0` in 18.0/20.0/…
+  is only the GitHub Release + ISO filename), repo wallpaper/logo
+  shipped, fastfetch with the Hephabuntu ASCII logo as the default
+  terminal art (binary via apt where available, upstream .deb fallback),
+  GRUB timeout 0, snapd fully removed and pinned out, native deb
+  Firefox (ESR via the Mozilla Team PPA on 22.04+), curl, openssh-server,
+  zsh + oh-my-zsh + powerlevel10k, gnome-tweaks, JetBrains Mono Nerd
+  Font, Docker Engine, and the media Compose stack (Plex,
+  Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG).
+- **22.04 / 24.04 / 26.04:** also Steam and PCSX2 from apt (verified in
+  the built images).
+- **18.04 / 20.04 (EOL):** archives still serve both releases, so base
+  packages install normally; expect logged skips for anything
+  PPA/recent-only (e.g. the fastfetch binary — the ASCII config still
+  ships). Ubuntu Pro extends security updates for these.
 - **No apt package anywhere:** ES-DE, DuckStation, PPSSPP, xemu are
   upstream Linux builds — supply `ESDE_URL` (etc.) to the build or install
   per the manual wiki pages. **Xenia** is a Windows build in the manifest
-  and is not attempted on Linux.
+  and is not attempted on Linux. The GNOME Shell extensions
+  (Burn-My-Windows, Wobbly Windows) likewise have no apt packages on
+  these releases and are manual installs.
 - **Not pinned in the README:** Strata, Hermes Agent, OpenCode install
   sources aren't specified upstream, so the build takes
   `STRATA_INSTALL_CMD` / `HERMES_INSTALL_CMD` / `OPENCODE_INSTALL_CMD`
@@ -33,3 +48,5 @@ Headlines:
 - **Docker Desktop** is opt-in (`INSTALL_DOCKER_DESKTOP=1`); by default
   the identical container stack runs on Docker Engine + Compose, which
   also works headless/in VMs without a user systemd session.
+- **Updates:** official Ubuntu archives are never modified — only
+  snap is removed, deliberately and completely.
