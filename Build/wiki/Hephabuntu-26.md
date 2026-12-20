@@ -57,15 +57,16 @@ Release and `/opt/hephabuntu/compatibility.tsv` on the system.
 - Docker Engine (`docker-ce`) + `/opt/hephabuntu/stack/compose.yaml`
   (Plex, Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI,
   SearXNG — images pull on first `docker compose up -d`).
-- Steam (`steam-installer`), PCSX2 (apt).
+- Steam (`steam-installer`).
+- RetroArch with PS1/PS2/PSP libretro cores preinstalled and configured
+  (lands with the final rebuild in the release sequence).
 
 ## Skipped — logged, with the opt-in where one exists
 
 - GNOME Shell extensions (Burn-My-Windows, Wobbly Windows): no apt
   packages on 26.04 — install manually per [[Manual-Setup]].
-- PPSSPP, DuckStation, xemu, ES-DE: upstream Linux builds, no apt
-  package; supply `DUCKSTATION_URL` / `XEMU_URL` / `ESDE_URL` at build
-  time or install per [[Manual-Setup]].
+- Standalone emulators and ES-DE are intentionally not included —
+  RetroArch (above) is the only emulator stack.
 - Xenia (Xbox 360): the manifest's build is Windows-only; not attempted.
 - OpenCode / Hermes Agent / Strata: install commands aren't pinned
   upstream; set `OPENCODE_INSTALL_CMD` / `HERMES_INSTALL_CMD` /
