@@ -1,13 +1,13 @@
 # Hephabuntu 22 (release 22.0)
 
 Based on **Ubuntu 22.04.5 LTS** (Desktop, amd64). The OS reports itself
-only as `Hephabuntu 22`; "22.0" is the GitHub Release title/tag and the
-downloaded ISO's filename.
+only as `Hephabuntu 22`; "22.0" names this version's files inside the
+unified Hephabuntu v1.0 Release and its ISO filename.
 
 **Status:** ISO built and customized; automated VM install test and the
 final rebuild (docker-group GID fix + fastfetch default config) run in
 sequence after [[Hephabuntu-20]]. This page is refreshed with the final
-verification results before the 22.0 Release is published.
+verification results before the 22.0 files are published in Hephabuntu v1.0.
 
 ## Download
 

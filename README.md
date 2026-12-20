@@ -32,7 +32,7 @@ GitHub limits each release file to < 2 GiB, so ISOs ship as split parts on [Rele
 curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
 ```
 
-Prefer not to pipe a script into bash? Clone the repo and run `./download.sh 26` instead — same script, same result. Manual part-by-part assembly instructions (and checksums) are in the [wiki's Installation page](https://github.com/bAN0NYM0US/Hephabuntu/wiki/Installation).
+All versions' files live in the single **Hephabuntu v1.0** Release — one downloader for all of them: omit the version (`bash -s` with no argument) in a terminal and you'll get a menu to pick which version to download. Prefer not to pipe a script into bash? Clone the repo and run `./download.sh 26` instead — same script, same result. Manual part-by-part assembly instructions (and checksums) are in the [wiki's Installation page](https://github.com/bAN0NYM0US/Hephabuntu/wiki/Installation).
 
 ---
 

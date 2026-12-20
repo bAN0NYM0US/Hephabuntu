@@ -6,9 +6,10 @@ accessed from macOS, iOS, and iPadOS over Tailscale.
 
 The pretty name the OS reports is `Hephabuntu XX`, where XX is the Ubuntu
 major version: **18, 20, 22, 24, 26** (from Ubuntu 18.04, 20.04, 22.04,
-24.04, 26.04 LTS). GitHub Releases advertise each build as **X.0**
-(18.0, 20.0, …) — the `.0` appears only in the Release title/tag and the
-downloaded ISO's filename; the OS itself always says just `Hephabuntu XX`.
+24.04, 26.04 LTS). All five builds' files live in **one GitHub Release —
+Hephabuntu v1.0** — each version's assets named
+`hephabuntu-X.0-desktop-amd64.iso…` (the per-version `.0` is in the ISO
+filename only; the OS itself always says just `Hephabuntu XX`).
 
 ## Get an ISO (easiest way)
 
@@ -20,8 +21,10 @@ hand:
 curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18
 ```
 
-(`18` → `20`, `22`, `24`, `26` for the other versions.) Details, options,
-and the manual fallback are on [[Installation]].
+(`18` → `20`, `22`, `24`, `26` for the other versions — or run it with
+**no version** in a terminal and pick from the menu of versions in the
+release.) Details, options, and the manual fallback are on
+[[Installation]].
 
 ## Versions
 
@@ -36,8 +39,9 @@ branded, removed, added, tweaked, attempted, and skipped:
 | Hephabuntu 24.0 | Ubuntu 24.04.5.1 LTS | [[Hephabuntu-24]] | Built, VM smoke-test passed; final rebuild in sequence |
 | Hephabuntu 26.0 | Ubuntu 26.04.1 LTS | [[Hephabuntu-26]] | Built, VM smoke-test passed; final rebuild in sequence |
 
-Versions are finished oldest → newest: build, VM test, GitHub Release,
-and a verified end-to-end download-script test, then the next version.
+Versions are finished oldest → newest: build, VM test, upload into the
+Hephabuntu v1.0 Release, and a verified end-to-end download-script test
+for that version, then the next version.
 
 ## Start here
 

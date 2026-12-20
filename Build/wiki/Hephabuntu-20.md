@@ -1,12 +1,12 @@
 # Hephabuntu 20 (release 20.0)
 
 Based on **Ubuntu 20.04.6 LTS** (Desktop, amd64). The OS reports itself
-only as `Hephabuntu 20`; "20.0" is the GitHub Release title/tag and the
-downloaded ISO's filename.
+only as `Hephabuntu 20`; "20.0" names this version's files inside the
+unified Hephabuntu v1.0 Release and its ISO filename.
 
 **Status:** queued after [[Hephabuntu-18]] in the oldest → newest release
 sequence. This page is finalized with the actual build results before the
-20.0 Release is published.
+20.0 files are published in Hephabuntu v1.0.
 
 ## Download
 

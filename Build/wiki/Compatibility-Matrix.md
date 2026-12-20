@@ -19,8 +19,9 @@ in the repo.
 
 Headlines:
 
-- **All revisions:** pretty name `Hephabuntu XX` (the `.0` in 18.0/20.0/…
-  is only the GitHub Release + ISO filename), repo wallpaper/logo
+- **All revisions:** pretty name `Hephabuntu XX` (every version's files
+  live in the single Hephabuntu v1.0 Release; `.0` is only in ISO
+  filenames), repo wallpaper/logo
   shipped, fastfetch with the Hephabuntu ASCII logo as the default
   terminal art (binary via apt where available, upstream .deb fallback),
   GRUB timeout 0, snapd fully removed and pinned out, native deb

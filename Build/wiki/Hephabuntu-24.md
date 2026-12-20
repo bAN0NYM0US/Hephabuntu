@@ -1,14 +1,13 @@
 # Hephabuntu 24 (release 24.0)
 
 Based on **Ubuntu 24.04.5.1 LTS** (Desktop, amd64). The OS reports itself
-only as `Hephabuntu 24`; "24.0" is the GitHub Release title/tag and the
-downloaded ISO's filename.
+only as `Hephabuntu 24`; "24.0" names this version's files inside the
+unified Hephabuntu v1.0 Release and its ISO filename.
 
 **Status:** built and passed the automated VM smoke test (12/12 checks).
 Final rebuild with the current customization (adds the fastfetch default
 config), retest, upload, and download-script verification run in sequence
-after [[Hephabuntu-22]]; this page is refreshed before the 24.0 Release
-is published.
+after [[Hephabuntu-22]]; this page is refreshed before the 24.0 files are published in Hephabuntu v1.0.
 
 ## Download
 
