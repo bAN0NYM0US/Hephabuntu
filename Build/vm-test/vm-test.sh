@@ -155,12 +155,12 @@ d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
 # Ubiquity's grub-installer script dies under set -e in this VM and the
 # noninteractive frontend then crashes on its retry prompt; Ubiquity has
-# no preseed/late_command support. Workaround: casper's early_command
-# (initramfs, before the live session) copies our hook script from the
-# CD into the live rootfs's target-config dir; Ubiquity runs it before
-# its bootloader stage, where it re-sets install_bootloader=false at
-# runtime and installs GRUB manually into the target.
-preseed/early_command string cp /root/cdrom/hephabuntu-hook.sh /root/usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /root/usr/lib/ubiquity/target-config/99hephabuntu-grub
+# no preseed/late_command support. Workaround: a partman/early_command
+# kernel-cmdline token (casper-preseed writes it straight into the live
+# debconf DB, bypassing seed-file parsing) copies our hook script from
+# the CD into the live rootfs's target-config dir at partman start;
+# Ubiquity runs it before its bootloader stage, where it re-sets
+# install_bootloader=false at runtime and installs GRUB manually.
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -183,7 +183,7 @@ HOOKEOF
   # noninteractive token: start-ubiquity-dm execs `ubiquity noninteractive`
   # (debconf frontend — no GUI pages, answers come purely from the preseed).
   # GTK --automatic still parks on the keyboard page, so don't use it here.
-  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log user=ubuntu passwd=ubuntu console=ttyS0,115200"
 else
   echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
@@ -217,12 +217,12 @@ d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
 # Ubiquity's grub-installer script dies under set -e in this VM and the
 # noninteractive frontend then crashes on its retry prompt; Ubiquity has
-# no preseed/late_command support. Workaround: casper's early_command
-# (initramfs, before the live session) copies our hook script from the
-# CD into the live rootfs's target-config dir; Ubiquity runs it before
-# its bootloader stage, where it re-sets install_bootloader=false at
-# runtime and installs GRUB manually into the target.
-preseed/early_command string cp /root/cdrom/hephabuntu-hook.sh /root/usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /root/usr/lib/ubiquity/target-config/99hephabuntu-grub
+# no preseed/late_command support. Workaround: a partman/early_command
+# kernel-cmdline token (casper-preseed writes it straight into the live
+# debconf DB, bypassing seed-file parsing) copies our hook script from
+# the CD into the live rootfs's target-config dir at partman start;
+# Ubiquity runs it before its bootloader stage, where it re-sets
+# install_bootloader=false at runtime and installs GRUB manually.
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -243,7 +243,7 @@ HOOKEOF
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh
           -map "$TEST_DIR/hephabuntu-hook.sh" /hephabuntu-hook.sh )
   # noninteractive token — see the 20/22 branch above for why.
-  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log user=ubuntu passwd=ubuntu console=ttyS0,115200"
 fi
 
 # Append kernel params to grub (linux lines) and isolinux (append lines).
