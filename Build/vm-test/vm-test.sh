@@ -163,7 +163,7 @@ d-i grub-installer/force boolean true
 # the live session before plugininstall: it drops a target-config hook
 # (run by Ubiquity before its bootloader stage) that re-sets
 # install_bootloader=false at runtime and installs GRUB manually.
-d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections 2>/dev/null' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
+d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'exec >>/target/tmp/hephabuntu-hook.log 2>&1; echo hook-start' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections; echo debset-rc=$?' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; echo smoke-cp-ok' 'mount --bind /dev /target/dev; mount --bind /proc /target/proc; mount --bind /sys /target/sys; echo binds-ok' 'ls /target/dev/sda /target/usr/lib/grub/i386-pc/normal.mod; echo prechecks-ok' 'chroot /target grub-install /dev/sda; echo grub-install-rc=$?' 'chroot /target update-grub; echo update-grub-rc=$?' 'echo hook-done' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -214,7 +214,7 @@ d-i grub-installer/force boolean true
 # the live session before plugininstall: it drops a target-config hook
 # (run by Ubiquity before its bootloader stage) that re-sets
 # install_bootloader=false at runtime and installs GRUB manually.
-d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections 2>/dev/null' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null' 'mount --bind /dev /target/dev 2>/dev/null' 'mount --bind /proc /target/proc 2>/dev/null' 'mount --bind /sys /target/sys 2>/dev/null' 'chroot /target grub-install /dev/sda' 'chroot /target update-grub' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
+d-i partman/early_command string printf '%s\n' '#!/bin/sh' 'exec >>/target/tmp/hephabuntu-hook.log 2>&1; echo hook-start' 'printf "ubiquity ubiquity/install_bootloader boolean false\n" | debconf-set-selections; echo debset-rc=$?' 'cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh 2>/dev/null; echo smoke-cp-ok' 'mount --bind /dev /target/dev; mount --bind /proc /target/proc; mount --bind /sys /target/sys; echo binds-ok' 'ls /target/dev/sda /target/usr/lib/grub/i386-pc/normal.mod; echo prechecks-ok' 'chroot /target grub-install /dev/sda; echo grub-install-rc=$?' 'chroot /target update-grub; echo update-grub-rc=$?' 'echo hook-done' > /usr/lib/ubiquity/target-config/99hephabuntu-grub; chmod +x /usr/lib/ubiquity/target-config/99hephabuntu-grub
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -250,6 +250,17 @@ echo "Waiting up to ${VM_TIMEOUT:-1800}s for install + SSH on 127.0.0.1:2222 ...
 deadline=$(( $(date +%s) + ${VM_TIMEOUT:-1800} ))
 phase=install
 until ssh_guest true 2>/dev/null; do
+  # Preseed (noninteractive) installs don't always make QEMU exit on the
+  # guest reboot (-no-reboot): the guest may reboot straight back into
+  # the live CD. A second getty banner in the serial log means the
+  # installer rebooted — treat that as install-complete.
+  if [[ "$phase" == install ]] && [[ "$(grep -ac 'Ubuntu .* LTS .* ttyS0' "$SERIAL" 2>/dev/null || echo 0)" -ge 2 ]]; then
+    echo "Installer rebooted into the live CD again; booting installed system from disk"
+    kill "$qemu_pid" 2>/dev/null; wait "$qemu_pid" 2>/dev/null; qemu_pid=""
+    phase=installed
+    start_qemu_installed
+    continue
+  fi
   if ! kill -0 "$qemu_pid" 2>/dev/null; then
     wait "$qemu_pid" 2>/dev/null; qemu_pid=""
     if [[ "$phase" == install ]]; then
