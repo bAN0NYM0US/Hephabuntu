@@ -210,6 +210,24 @@ if ! dpkg -s fastfetch >/dev/null 2>&1; then
     skip "cli:fastfetch:deb" "upstream .deb download/install failed"
   fi
 fi
+# No fastfetch binary on older releases (bionic/focal glibc): fall back
+# to neofetch and expose it as `fastfetch`, so the terminal still shows
+# the Hephabuntu ASCII art (default fastfetch config points at the same
+# file; neofetch reads .txt sources as ASCII art).
+if ! dpkg -s fastfetch >/dev/null 2>&1 && ! command -v fastfetch >/dev/null 2>&1; then
+  if apt-get install -y neofetch >/dev/null 2>&1 && command -v neofetch >/dev/null 2>&1; then
+    rec "cli:neofetch-fallback" INSTALLED "apt neofetch"
+  elif curl -fsSL -o /usr/local/bin/neofetch https://raw.githubusercontent.com/dylanaraps/neofetch/master/neofetch && chmod +x /usr/local/bin/neofetch; then
+    rec "cli:neofetch-fallback" INSTALLED "upstream neofetch script"
+  else
+    skip "cli:neofetch-fallback" "apt + upstream script both failed"
+  fi
+  if command -v neofetch >/dev/null 2>&1; then
+    printf '#!/bin/sh\nexec neofetch --source /usr/share/hephabuntu/fastfetch_ascii.txt "$@"\n' > /usr/local/bin/fastfetch
+    chmod +x /usr/local/bin/fastfetch
+    rec "cli:fastfetch-wrapper" INSTALLED "neofetch --source fastfetch_ascii.txt"
+  fi
+fi
 if dpkg -s openssh-server >/dev/null 2>&1; then
   systemctl enable ssh >/dev/null 2>&1 || systemctl enable openssh-server >/dev/null 2>&1 || true
 fi
