@@ -40,6 +40,10 @@ trap cleanup EXIT
 
 start_qemu() { # <iso> [extra cdrom seed iso] [noreboot]
   truncate -s 40G "$DISK" 2>/dev/null || true
+  # Blank 1.44M floppy image: the default empty QEMU floppy makes
+  # grub-probe spin on fd0 I/O errors during the bootloader step
+  # (ubiquity crashes/hangs at "Configuring boot loader").
+  truncate -s 1440K "$TEST_DIR/floppy.img" 2>/dev/null || true
   : > "$SERIAL"
   local seed_drive=() noreboot=()
   [[ -n "${2:-}" ]] && seed_drive=(-drive "file=$2,format=raw,if=ide,index=3,readonly=on,media=cdrom")
@@ -47,6 +51,7 @@ start_qemu() { # <iso> [extra cdrom seed iso] [noreboot]
   qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot order=dc \
     -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" "${noreboot[@]}" \
     -drive "file=$ISO_ACTUAL,format=raw,if=ide,index=2,readonly=on,media=cdrom" "${seed_drive[@]}" \
+    -drive "file=$TEST_DIR/floppy.img,format=raw,if=floppy,index=0" \
     -drive "file=$DISK,format=raw,if=ide,index=0" \
     -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
     -display none -serial "file:$SERIAL" &
@@ -61,6 +66,7 @@ start_qemu_installed() {
   : > "$SERIAL.installed"
   qemu-system-x86_64 -enable-kvm -machine accel=kvm -cpu host -boot c \
     -m "${VM_RAM_MB:-8192}" -smp "${VM_CPUS:-4}" \
+    -drive "file=$TEST_DIR/floppy.img,format=raw,if=floppy,index=0" \
     -drive "file=$DISK,format=raw,if=ide,index=0" \
     -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
     -display none -serial "file:$SERIAL.installed" &
@@ -146,6 +152,8 @@ d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
+d-i grub-installer/install_devices multiselect /dev/sda
+d-i grub-installer/force boolean true
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
@@ -185,6 +193,8 @@ d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
+d-i grub-installer/install_devices multiselect /dev/sda
+d-i grub-installer/force boolean true
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
