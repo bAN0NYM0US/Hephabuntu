@@ -21,6 +21,9 @@
 #   STRATA_INSTALL_CMD / HERMES_INSTALL_CMD / OPENCODE_INSTALL_CMD
 #                         commands for apps whose upstream source is not
 #                         pinned in the Hephabuntu README. Unset = logged skip.
+#   BIOS_DIR                directory of user-supplied RetroArch system
+#                         files to copy into /usr/share/libretro/system
+#                         (default in ISO builds: $SRC/bios if present)
 #
 # Every app ends up in /opt/hephabuntu/compatibility.tsv as:
 #   name <TAB> INSTALLED|SKIPPED|FAILED <TAB> detail
@@ -245,21 +248,33 @@ echo "steam steam/question select \"I agree\"" | debconf-set-selections 2>/dev/n
 try_apt "steam" steam-installer steam
 
 # ------------------------------------------------------------------ Emulation
-# ES-DE bundles emulators; each is attempted individually (best effort).
-try_apt "emu:pcsx2-ps2" pcsx2
-try_apt "emu:ppsspp-psp" ppsspp
-for emu in duckstation:ps1 xemu:ogxbox; do
-  name="${emu%%:*}"
-  if [[ -n "${!name:-}" ]]; then :; fi # placeholder for URL override below
-  skip "emu:$emu" "no apt package on Ubuntu $UBUNTU_VERSION; set ${name^^}_URL (see wiki)"
-done
-if [[ -n "${ESDE_URL:-}" ]]; then
-  curl -fsSL -o /opt/hephabuntu/ES-DE.AppImage "$ESDE_URL" && chmod +x /opt/hephabuntu/ES-DE.AppImage \
-    && rec "es-de" INSTALLED "$ESDE_URL" || skip "es-de" "download failed"
+# RetroArch is the only emulator stack (by design — no standalone
+# emulators, no ES-DE): PS1/PS2/PSP libretro cores preinstalled and a
+# ready default config (core/info/system dirs pointed at the apt layout).
+apt-get purge -y pcsx2 ppsspp duckstation xemu >/dev/null 2>&1 || true
+rm -f /opt/hephabuntu/ES-DE.AppImage 2>/dev/null || true
+try_apt "emu:retroarch" retroarch
+try_apt "emu:core-ps1" libretro-beetle-psx libretro-mednafen-psx
+try_apt "emu:core-ps2" libretro-pcsx2 libretro-playstation2
+try_apt "emu:core-psp" libretro-ppsspp
+ra_triplet="$(dpkg --print-architecture 2>/dev/null || echo amd64)-linux-gnu"
+mkdir -p /usr/share/libretro/system /etc/skel/.config/retroarch
+cat > /etc/skel/.config/retroarch/retroarch.cfg <<EOF
+# Hephabuntu default RetroArch config (copied to new users from /etc/skel)
+system_directory = "/usr/share/libretro/system"
+libretro_directory = "/usr/lib/$ra_triplet/libretro"
+libretro_info_path = "/usr/share/libretro/info"
+EOF
+# Core system files, only when supplied at build time (BIOS_DIR env, or
+# $SRC/bios in the ISO build) — the build never fetches them itself.
+bios_src="${BIOS_DIR:-$SRC/bios}"
+if [[ -d "$bios_src" ]] && compgen -G "$bios_src/*" >/dev/null; then
+  cp -f "$bios_src"/* /usr/share/libretro/system/ 2>/dev/null \
+    && rec "emu:system-files" INSTALLED "$bios_src" \
+    || skip "emu:system-files" "copy from $bios_src failed"
 else
-  skip "es-de" "no apt package; set ESDE_URL to the official ES-DE Linux build"
+  skip "emu:system-files" "no system files supplied at build time (BIOS_DIR / assets bios/)"
 fi
-skip "emu:xenia-xbox360" "manifest lists Xenia (Windows build); no Linux package attempted"
 
 # ------------------------------------------------------- AI / agent ecosystem
 # Sources for Strata/Hermes/OpenCode are not pinned in the README, so they are

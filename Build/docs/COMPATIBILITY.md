@@ -21,7 +21,7 @@ Linux for that version.
 | fastfetch + included ASCII logo | ● | ● | ● | ● | ● | Logo copied to `/usr/share/hephabuntu/` |
 | curl, openssh-server, zsh | ● | ● | ● | ● | ● | ssh service enabled |
 | gnome-tweaks | ● | ● | ● | ● | ● | |
-| Burn My Windows / Wobbly Windows extensions | ○ | ○ | ● | ● | ● | apt names vary by release |
+| Burn My Windows / Wobbly Windows extensions | ○ | ○ | ○ | ○ | ○ | No apt packages on these releases; manual install |
 | Docker Engine / docker.io | ● | ● | ● | ● | ● | Docker CE repo, `docker.io` fallback |
 | Docker Desktop (.deb) | ○ | ○ | ○ | ○ | ○ | Opt-in `INSTALL_DOCKER_DESKTOP=1`; needs user systemd/KVM |
 | Plex (container) | ● | ● | ● | ● | ● | Compose file installed; image pulled on first `up` |
@@ -30,12 +30,7 @@ Linux for that version.
 | Open WebUI (container) | ○ | ○ | ● | ● | ● | Needs a recent Docker/glibc in practice |
 | SearXNG (container) | ● | ● | ● | ● | ● | Compose file installed |
 | Steam | ○ | ● | ● | ● | ● | Multiverse `steam-installer`, i386 enabled |
-| ES-DE | ○ | ○ | ○ | ○ | ○ | No apt package: set `ESDE_URL` to the official Linux build |
-| DuckStation (PS1) | ○ | ○ | ○ | ○ | ○ | No apt package: upstream Linux build/Flatpak |
-| PCSX2 (PS2) | ○ | ○ | ○ | ● | ● | apt where available |
-| PPSSPP (PSP) | ○ | ○ | ○ | ○ | ○ | Upstream Linux build/Flatpak |
-| xemu (Original Xbox) | ○ | ○ | ○ | ○ | ○ | Upstream Linux build |
-| Xenia (Xbox 360) | ✕ | ✕ | ✕ | ✕ | ✕ | Windows build in the manifest; not attempted on Linux |
+| RetroArch (PS1/PS2/PSP cores) | ○ | ○ | ○ | ● | ● | The only emulator stack, by design: apt `retroarch` + libretro cores, best effort per release — exact set in each build's compatibility sheet. Standalone emulators/ES-DE intentionally not included |
 | Strata (local LLM backend) | ○ | ○ | ○ | ○ | ○ | Upstream not pinned in README: set `STRATA_INSTALL_CMD` |
 | OpenCode | ○ | ○ | ○ | ○ | ○ | Set `OPENCODE_INSTALL_CMD`, e.g. the official installer |
 | Hermes Agent | ○ | ○ | ○ | ○ | ○ | Set `HERMES_INSTALL_CMD`; upstream not pinned in README |

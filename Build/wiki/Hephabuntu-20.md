@@ -56,15 +56,16 @@ Release and at `/opt/hephabuntu/compatibility.tsv` on the system):
 - Docker Engine + `/opt/hephabuntu/stack/compose.yaml` (Plex,
   Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG —
   images pull on first `docker compose up -d`).
-- Steam (multiverse), PCSX2 (universe) when available for focal.
+- Steam (multiverse) when available for focal.
+- RetroArch with PS1/PS2/PSP libretro cores, preconfigured (best-effort
+  per release; exact set in the compatibility sheet).
 
 ## Skipped — logged, with the opt-in where one exists
 
 - GNOME Shell extensions (Burn-My-Windows, Wobbly Windows): no apt
   packages for 20.04's GNOME 3.36 — install manually per [[Manual-Setup]].
-- PPSSPP, DuckStation, xemu, ES-DE: upstream Linux builds, no apt
-  package; supply `PPSSPP_URL` / `DUCKSTATION_URL` / `XEMU_URL` /
-  `ESDE_URL` at build time or install per [[Manual-Setup]].
+- Standalone emulators and ES-DE are intentionally not included —
+  RetroArch (above) is the only emulator stack.
 - Xenia (Xbox 360): the manifest's build is Windows-only; not attempted.
 - OpenCode / Hermes Agent / Strata: install commands aren't pinned
   upstream; set `OPENCODE_INSTALL_CMD` / `HERMES_INSTALL_CMD` /

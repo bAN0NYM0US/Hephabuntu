@@ -90,12 +90,7 @@ ship as split parts on [Releases](https://github.com/bAN0NYM0US/Hephabuntu/relea
   * **qBittorrent + Gluetun** — VPN-tunneled torrent client
 * **Gaming & Emulation**
   * **Steam** & **Sunshine** — PC gaming & self-hosted game stream host
-  * **ES-DE (EmulationStation Desktop Edition)** pre-configured for:
-    * **DuckStation** (PS1)
-    * **PCSX2** (PS2)
-    * **PPSSPP** (PSP)
-    * **xemu** (Original Xbox)
-    * **Xenia** (Xbox 360)
+  * **RetroArch** — preconfigured, with **PS1, PS2, and PSP** libretro cores preinstalled
 * **Desktop, Shell & Repositories**
   * **Terminal & CLI:** `oh-my-zsh`, `powerlevel10k`, `Nerd Fonts`, `fastfetch`, `curl`, `openssh-server`
   * **GNOME Customization:** `gnome-tweaks`, GNOME Shell Extensions (*Burn My Windows*, *Wobbly Windows*)

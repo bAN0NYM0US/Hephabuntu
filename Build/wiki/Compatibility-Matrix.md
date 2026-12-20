@@ -29,18 +29,18 @@ Headlines:
   zsh + oh-my-zsh + powerlevel10k, gnome-tweaks, JetBrains Mono Nerd
   Font, Docker Engine, and the media Compose stack (Plex,
   Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG).
-- **22.04 / 24.04 / 26.04:** also Steam and PCSX2 from apt (verified in
-  the built images).
+- **22.04 / 24.04 / 26.04:** also Steam from apt (verified in the built
+  images). RetroArch with PS1/PS2/PSP cores lands with the final
+  rebuilds in the release sequence.
 - **18.04 / 20.04 (EOL):** archives still serve both releases, so base
   packages install normally; expect logged skips for anything
   PPA/recent-only (e.g. the fastfetch binary — the ASCII config still
   ships). Ubuntu Pro extends security updates for these.
-- **No apt package anywhere:** ES-DE, DuckStation, PPSSPP, xemu are
-  upstream Linux builds — supply `ESDE_URL` (etc.) to the build or install
-  per the manual wiki pages. **Xenia** is a Windows build in the manifest
-  and is not attempted on Linux. The GNOME Shell extensions
-  (Burn-My-Windows, Wobbly Windows) likewise have no apt packages on
-  these releases and are manual installs.
+- **Emulation is RetroArch-only by design:** PS1/PS2/PSP libretro cores
+  preinstalled and configured out of the box; standalone emulators and
+  ES-DE are intentionally not included. The GNOME Shell extensions
+  (Burn-My-Windows, Wobbly Windows) have no apt packages on these
+  releases and are manual installs (see [[Manual-Setup]]).
 - **Not pinned in the README:** Strata, Hermes Agent, OpenCode install
   sources aren't specified upstream, so the build takes
   `STRATA_INSTALL_CMD` / `HERMES_INSTALL_CMD` / `OPENCODE_INSTALL_CMD`
