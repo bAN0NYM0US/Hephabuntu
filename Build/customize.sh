@@ -74,6 +74,18 @@ done
 if [[ -f "$SRC/assets/fastfetch_ascii.txt" ]]; then
   mkdir -p /usr/share/hephabuntu /etc/skel/.config/fastfetch
   cp "$SRC/assets/fastfetch_ascii.txt" /usr/share/hephabuntu/fastfetch_ascii.txt
+  # Default fastfetch config: Hephabuntu ASCII logo (raw file, works in
+  # every terminal — unlike the full-colour image, which needs Kitty/
+  # Sixel/iTerm2 protocols). Applies to new users via /etc/skel.
+  cat > /etc/skel/.config/fastfetch/config.jsonc <<'EOF'
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "source": "/usr/share/hephabuntu/fastfetch_ascii.txt",
+        "type": "file-raw"
+    }
+}
+EOF
   rec "fastfetch-ascii" INSTALLED "/usr/share/hephabuntu/fastfetch_ascii.txt"
 fi
 
