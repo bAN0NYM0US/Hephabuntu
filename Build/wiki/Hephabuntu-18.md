@@ -4,9 +4,9 @@ Based on **Ubuntu 18.04.6 LTS** (Desktop, amd64). The OS reports itself
 only as `Hephabuntu 18`; "18.0" names this version's files inside the
 unified Hephabuntu v1.0 Release and its ISO filename.
 
-**Status:** first in the release sequence — build, VM test, upload, and
-download-script verification in progress. This page is finalized with the
-actual build results before the 18.0 files are published in Hephabuntu v1.0.
+**Status:** released in Hephabuntu v1.0 (18.0 files). Automated VM
+install test: **PASS** (12/12 smoke checks, 2026-12-20), and the
+download script verified end-to-end against the published Release.
 
 ## Download
 
@@ -31,10 +31,12 @@ One command → one verified `hephabuntu-18.0-desktop-amd64.iso`. See
   default fastfetch config (`/etc/skel/.config/fastfetch/config.jsonc`)
   whose logo source is that file with `type: file-raw` — it renders in
   *any* terminal (the full-colour `fastfetch_full.png` needs an
-  image-capable terminal; ASCII always works). Whether the fastfetch
-  binary itself landed on 18.04 is recorded in the compatibility sheet —
-  apt has no fastfetch for bionic and the upstream .deb needs a newer
-  glibc, so this is best-effort and logged either way.
+  image-capable terminal; ASCII always works). On 18.04 there is no
+  usable fastfetch binary (apt has none for bionic; the upstream .deb
+  needs a newer glibc), so the build falls back to **neofetch** exposed
+  as a `fastfetch` wrapper (`/usr/local/bin/fastfetch` →
+  `neofetch --source /usr/share/hephabuntu/fastfetch_ascii.txt`) — the
+  `fastfetch` command still works in a terminal with the same art.
 - `GRUB_TIMEOUT=0` — headless/remote reboots don't wait at a menu.
 
 ## Removed
@@ -43,24 +45,30 @@ One command → one verified `hephabuntu-18.0-desktop-amd64.iso`. See
   snap-seeded apps gone, no snap updates to worry about. (18.04's
   Firefox is a regular .deb, so nothing replaces it.)
 - Stock Ubuntu naming in os-release and boot titles.
+- **Slimmed image:** non-English locales/language packs and man-page
+  i18n removed (English only), documentation bulk stripped (copyright
+  files kept), and stock apps outside the manifest purged (LibreOffice,
+  Thunderbird, GNOME games) — see `slim:*` lines in the compatibility
+  sheet.
 
-## Added / tweaked (best-effort per release)
+## Added (verified in the built image)
 
 Installed by the build when the 18.04 archives provide them (the exact
 landed set is recorded in `hephabuntu-18.0-compatibility.tsv` on the
 Release and at `/opt/hephabuntu/compatibility.tsv` on the system):
 
 - Base CLI: `curl`, `openssh-server` (enabled at boot), `zsh` with
-  oh-my-zsh + powerlevel10k pre-seeded for new accounts, JetBrains Mono
-  Nerd Font.
+  oh-my-zsh + powerlevel10k pre-seeded for new accounts, FiraCode Nerd
+  Font (JetBrains Mono has no bionic package).
 - `gnome-tweaks`.
 - Firefox (apt .deb from the Ubuntu archive).
 - Docker Engine + `/opt/hephabuntu/stack/compose.yaml` (Plex,
   Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI, SearXNG —
   images pull on first `docker compose up -d`).
 - Steam (multiverse) when available for bionic.
-- RetroArch with PS1/PS2/PSP libretro cores, preconfigured (best-effort
-  per release; exact set in the compatibility sheet).
+- RetroArch preconfigured, with the **PS1 core** (beetle-psx)
+  preinstalled. PS2/PSP libretro cores are **skipped on 18.04** — bionic
+  has no apt packages for them (logged in the compatibility sheet).
 
 ## Skipped — logged, with the opt-in where one exists
 
