@@ -4,10 +4,9 @@ Based on **Ubuntu 24.04.5.1 LTS** (Desktop, amd64). The OS reports itself
 only as `Hephabuntu 24`; "24.0" names this version's files inside the
 unified Hephabuntu v1.0 Release and its ISO filename.
 
-**Status:** built and passed the automated VM smoke test (12/12 checks).
-Final rebuild with the current customization (adds the fastfetch default
-config), retest, upload, and download-script verification run in sequence
-after [[Hephabuntu-22]]; this page is refreshed before the 24.0 files are published in Hephabuntu v1.0.
+**Status:** released in Hephabuntu v1.0 (24.0 files). Automated VM
+install test: **PASS** (12/12 smoke checks, 2026-12-20), and the
+download script verified end-to-end against the published Release.
 
 ## Download
 
@@ -29,11 +28,10 @@ One command → one verified `hephabuntu-24.0-desktop-amd64.iso`. See
   wallpaper is removed.
 - **Terminal:** fastfetch is installed (upstream .deb — apt has no
   fastfetch on 24.04) with the Hephabuntu ASCII art at
-  `/usr/share/hephabuntu/fastfetch_ascii.txt`. The final rebuild adds the
-  default config (`/etc/skel/.config/fastfetch/config.jsonc`,
-  `logo.source` = that file, `type: file-raw`) so it renders in *any*
-  terminal; the full-colour `fastfetch_full.png` is for image-capable
-  terminals.
+  `/usr/share/hephabuntu/fastfetch_ascii.txt` and a default config
+  (`/etc/skel/.config/fastfetch/config.jsonc`, `logo.source` = that
+  file, `type: file-raw`) so it renders in *any* terminal; the
+  full-colour `fastfetch_full.png` is for image-capable terminals.
 - `GRUB_TIMEOUT=0` — 24.04 ships GRUB config fragments only, so the
   build creates `/etc/default/grub` with the timeout. Headless/remote
   reboots don't wait at a menu.
@@ -46,6 +44,10 @@ One command → one verified `hephabuntu-24.0-desktop-amd64.iso`. See
   only, exactly like stock Ubuntu; nothing snap-based is installed).
   Stock snap Firefox replaced by a deb.
 - Stock Ubuntu naming in os-release and boot titles.
+- **Slimmed image:** non-English locales/language packs and man-page
+  i18n removed (English only), documentation bulk stripped (copyright
+  files kept), and stock apps outside the manifest purged (LibreOffice)
+  — see `slim:*` lines in the compatibility sheet.
 
 ## Added (verified in the built image)
 
@@ -62,8 +64,9 @@ Release and `/opt/hephabuntu/compatibility.tsv` on the system.
   (Plex, Prowlarr/Radarr/Sonarr, qBittorrent+Gluetun, Open WebUI,
   SearXNG — images pull on first `docker compose up -d`).
 - Steam (`steam-installer`).
-- RetroArch with PS1/PS2/PSP libretro cores preinstalled and configured
-  (lands with the final rebuild in the release sequence).
+- RetroArch preconfigured, with the **PS1 core** (beetle-psx)
+  preinstalled. PS2/PSP libretro cores are **skipped on 24.04** — noble
+  has no apt packages for them (logged in the compatibility sheet).
 
 ## Skipped — logged, with the opt-in where one exists
 

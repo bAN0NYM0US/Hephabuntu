@@ -36,7 +36,7 @@ branded, removed, added, tweaked, attempted, and skipped:
 | Hephabuntu 18.0 | Ubuntu 18.04.6 LTS | [[Hephabuntu-18]] | Released in v1.0 |
 | Hephabuntu 20.0 | Ubuntu 20.04.6 LTS | [[Hephabuntu-20]] | Released in v1.0 |
 | Hephabuntu 22.0 | Ubuntu 22.04.5 LTS | [[Hephabuntu-22]] | Released in v1.0 |
-| Hephabuntu 24.0 | Ubuntu 24.04.5.1 LTS | [[Hephabuntu-24]] | Built, VM smoke-test passed; final rebuild in sequence |
+| Hephabuntu 24.0 | Ubuntu 24.04.5.1 LTS | [[Hephabuntu-24]] | Released in v1.0 |
 | Hephabuntu 26.0 | Ubuntu 26.04.1 LTS | [[Hephabuntu-26]] | Built, VM smoke-test passed; final rebuild in sequence |
 
 Versions are finished oldest → newest: build, VM test, upload into the
