@@ -139,7 +139,6 @@ d-i mirror/http/hostname string archive.ubuntu.com
 d-i mirror/http/directory string /ubuntu
 d-i clock-setup/zone string UTC
 ubiquity download_updates boolean false
-preseed/early_command string sed -i "s/^Exec=.*/Exec=sudo --preserve-env=DBUS_SESSION_BUS_ADDRESS,XDG_DATA_DIRS,XDG_RUNTIME_DIR sh -c 'ubiquity --automatic gtk_ui'/" /root/usr/share/applications/ubiquity.desktop
 d-i pkgsel/include string openssh-server
 d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
@@ -150,7 +149,7 @@ EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical automatic-ubiquity user=ubuntu passwd=ubuntu console=ttyS0,115200"
 else
   echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
@@ -173,7 +172,6 @@ d-i mirror/http/hostname string archive.ubuntu.com
 d-i mirror/http/directory string /ubuntu
 d-i clock-setup/zone string UTC
 ubiquity download_updates boolean false
-preseed/early_command string sed -i "s/^Exec=.*/Exec=sudo --preserve-env=DBUS_SESSION_BUS_ADDRESS,XDG_DATA_DIRS,XDG_RUNTIME_DIR sh -c 'ubiquity --automatic gtk_ui'/" /root/usr/share/applications/ubiquity.desktop
 d-i pkgsel/include string openssh-server
 d-i grub-installer/bootdev string /dev/sda
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
@@ -181,7 +179,7 @@ EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical automatic-ubiquity user=ubuntu passwd=ubuntu console=ttyS0,115200"
 fi
 
 # Append kernel params to grub (linux lines) and isolinux (append lines).
