@@ -7,13 +7,14 @@
 # single installable ISO for you:
 #
 #   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
-#   ./download.sh 24.04                 # from a clone of this repo
-#   ./download.sh 22 --tag v1.0         # specific release tag
-#   ./download.sh 24 -o ~/Downloads/hephabuntu-24.04.iso
+#   ./download.sh 24                    # from a clone of this repo, too
+#   ./download.sh 22 --tag 22.0         # specific release tag (default: X.0)
+#   ./download.sh 24 -o ~/Downloads/hephabuntu-24.0.iso
 #   ./download.sh 26 --keep-parts       # keep the .part* files afterwards
 #
-# Versions: 18, 20, 22, 24, 26 (or 18.04, 20.04, ...). With no version,
-# the newest ISO in the latest release is used when unambiguous.
+# Versions: 18, 20, 22, 24, 26 (also 18.0, 18.04, ... accepted; each maps
+# to its single GitHub Release tagged X.0). With no version, the newest
+# ISO in the latest release is used when unambiguous.
 # Re-running resumes partial downloads and skips a verified ISO.
 set -euo pipefail
 
@@ -22,7 +23,7 @@ VERSION_RAW=""; TAG=""; OUT=""; KEEP_PARTS=0
 
 usage() {
   echo "usage: download.sh [VERSION] [--tag TAG] [-o OUTPUT] [--keep-parts]"
-  echo "  VERSION   18 | 20 | 22 | 24 | 26 (or 18.04, 20.04, ...)"
+  echo "  VERSION   18 | 20 | 22 | 24 | 26 (or 18.0, 18.04, ...); default tag: X.0"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -36,13 +37,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Map any accepted spelling to the release-facing version X.0 (the
+# single GitHub Release per Ubuntu base). The installed OS itself only
+# ever says "Hephabuntu XX" — the .0 is release/ISO-filename naming.
 case "$VERSION_RAW" in
-  ""|latest) VERSION="" ;;
-  18|18.04) VERSION="18.04" ;;
-  20|20.04) VERSION="20.04" ;;
-  22|22.04) VERSION="22.04" ;;
-  24|24.04) VERSION="24.04" ;;
-  26|26.04) VERSION="26.04" ;;
+  ""|latest) RELVER="" ;;
+  18|18.0|18.04) RELVER="18.0" ;;
+  20|20.0|20.04) RELVER="20.0" ;;
+  22|22.0|22.04) RELVER="22.0" ;;
+  24|24.0|24.04) RELVER="24.0" ;;
+  26|26.0|26.04) RELVER="26.0" ;;
   *) echo "unsupported version: $VERSION_RAW (use 18, 20, 22, 24 or 26)" >&2; exit 2 ;;
 esac
 
@@ -53,6 +57,9 @@ if [[ -n "${HEPHABUNTU_RELEASE_API:-}" ]]; then
   API_URL="$HEPHABUNTU_RELEASE_API"
 elif [[ -n "$TAG" ]]; then
   API_URL="https://api.github.com/repos/$REPO_SLUG/releases/tags/$TAG"
+elif [[ -n "$RELVER" ]]; then
+  # Each version lives in its own Release tagged X.0 — go straight there.
+  API_URL="https://api.github.com/repos/$REPO_SLUG/releases/tags/$RELVER"
 else
   API_URL="https://api.github.com/repos/$REPO_SLUG/releases/latest"
 fi
@@ -85,7 +92,7 @@ asset_url() { # asset_url <exact-name> -> url or empty
 }
 
 # ---- pick a version if none was given
-if [[ -z "$VERSION" ]]; then
+if [[ -z "$RELVER" ]]; then
   declare -a FOUND=()
   for n in "${NAMES[@]}"; do
     if [[ "$n" =~ ^hephabuntu-([0-9]+\.[0-9]+)-desktop-amd64\.iso\.part00$ ]]; then
@@ -93,7 +100,7 @@ if [[ -z "$VERSION" ]]; then
     fi
   done
   if [[ ${#FOUND[@]} -eq 1 ]]; then
-    VERSION="${FOUND[0]}"
+    RELVER="${FOUND[0]}"
   elif [[ ${#FOUND[@]} -gt 1 ]]; then
     echo "error: multiple ISO versions in this release (${FOUND[*]}); specify one:" >&2
     echo "  $0 26   # or 24, 22, 20, 18" >&2
@@ -104,10 +111,10 @@ if [[ -z "$VERSION" ]]; then
   fi
 fi
 
-ISO_BASE="hephabuntu-$VERSION-desktop-amd64.iso"
+ISO_BASE="hephabuntu-$RELVER-desktop-amd64.iso"
 [[ -n "$OUT" ]] || OUT="./$ISO_BASE"
 OUT_DIR="$(dirname "$OUT")"
-PARTS_DIR="$OUT_DIR/.hephabuntu-parts-$VERSION"
+PARTS_DIR="$OUT_DIR/.hephabuntu-parts-$RELVER"
 mkdir -p "$OUT_DIR" "$PARTS_DIR"
 
 # ---- checksum files (prefer version-specific names, fall back to generic)
@@ -194,7 +201,7 @@ fi
 mv "$TMP_OUT" "$OUT"
 
 # ---- optional compatibility sheet (best effort)
-COMPAT_ASSET="hephabuntu-$VERSION-compatibility.tsv"
+COMPAT_ASSET="hephabuntu-$RELVER-compatibility.tsv"
 if url="$(asset_url "$COMPAT_ASSET")"; then
   curl -fsSL -o "$OUT_DIR/$COMPAT_ASSET" "$url" 2>/dev/null || true
 fi
