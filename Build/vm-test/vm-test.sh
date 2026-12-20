@@ -153,8 +153,6 @@ d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
-d-i grub-installer/install_devices multiselect /dev/sda
-d-i grub-installer/force boolean true
 # Ubiquity's grub-installer script dies under set -e in this VM and the
 # noninteractive frontend then crashes on its retry prompt; Ubiquity has
 # no preseed/late_command support. Workaround: casper's early_command
@@ -217,8 +215,6 @@ d-i pkgsel/upgrade select none
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
-d-i grub-installer/install_devices multiselect /dev/sda
-d-i grub-installer/force boolean true
 # Ubiquity's grub-installer script dies under set -e in this VM and the
 # noninteractive frontend then crashes on its retry prompt; Ubiquity has
 # no preseed/late_command support. Workaround: casper's early_command
