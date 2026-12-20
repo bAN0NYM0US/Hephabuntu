@@ -64,9 +64,10 @@ cp Build/wiki/*.md /tmp/hephabuntu-wiki/
 cd /tmp/hephabuntu-wiki && git add -A && git commit -m "Hephabuntu wiki" && git push
 ```
 
-(If the wiki is still empty, `git clone` of the `.wiki.git` URL works and
-the first push creates it, provided the wiki feature is enabled in the
-repo settings.)
+(One-time setup on a fresh repo: enable the wiki feature, then create
+the first page once through the web UI — GitHub only provisions the
+`.wiki.git` repository at that point; a bare first push is refused with
+"Repository not found". After that, clone/push works as above.)
 
 Build artifacts (stock ISOs, extracted trees, output ISOs, VM disks) live in
 `../Hephabuntu-build-work/` by default — override with `HEPHABUNTU_WORK` —
