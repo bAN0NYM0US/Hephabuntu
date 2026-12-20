@@ -121,6 +121,8 @@ elif [[ "$MAJOR" -ge 20 ]]; then
 d-i debian-installer/locale string en_US.UTF-8
 d-i console-setup/ask_detect boolean false
 d-i console-setup/layoutcode string us
+d-i keyboard-configuration/layoutcode string us
+d-i keyboard-configuration/xkb-keymap select us
 d-i clock-setup/utc boolean true
 d-i partman-auto/method string regular
 d-i partman-auto/filesystem string ext4
@@ -149,18 +151,24 @@ EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical automatic-ubiquity user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  # noninteractive token: start-ubiquity-dm execs `ubiquity noninteractive`
+  # (debconf frontend — no GUI pages, answers come purely from the preseed).
+  # GTK --automatic still parks on the keyboard page, so don't use it here.
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive user=ubuntu passwd=ubuntu console=ttyS0,115200"
 else
   echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
 d-i debian-installer/locale string en_US
 d-i console-setup/ask_detect boolean false
 d-i console-setup/layoutcode string us
+d-i keyboard-configuration/layoutcode string us
+d-i keyboard-configuration/xkb-keymap select us
 d-i clock-setup/utc boolean true
 d-i partman-auto/method string regular
 d-i partman-auto/filesystem string ext4
 d-i partman/confirm_write_new_label boolean true
 d-i partman/choose_partition select finish
+d-i partman-lvm/confirm boolean true
 d-i partman/confirm boolean true
 d-i partman/confirm_nooverwrite boolean true
 d-i passwd/user-fullname string Hephabuntu User
@@ -173,13 +181,17 @@ d-i mirror/http/directory string /ubuntu
 d-i clock-setup/zone string UTC
 ubiquity download_updates boolean false
 d-i pkgsel/include string openssh-server
+d-i pkgsel/upgrade select none
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/with_other_os boolean true
 d-i grub-installer/bootdev string /dev/sda
 d-i preseed/late_command string cp /cdrom/hephabuntu-smoke.sh /target/usr/local/bin/hephabuntu-smoke.sh; chmod +x /target/usr/local/bin/hephabuntu-smoke.sh
 EOF
   cp "$SCRIPT_DIR/smoke-test.sh" "$TEST_DIR/hephabuntu-smoke.sh"
   MAPS+=( -map "$TEST_DIR/hephabuntu.seed" /preseed/hephabuntu.seed
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh )
-  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical automatic-ubiquity user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  # noninteractive token — see the 20/22 branch above for why.
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive user=ubuntu passwd=ubuntu console=ttyS0,115200"
 fi
 
 # Append kernel params to grub (linux lines) and isolinux (append lines).
@@ -187,10 +199,10 @@ for cfg in "$TEST_DIR"/cfg/*; do
   [[ -f "$cfg" ]] || continue
   # Point the stock preseed file= token at our seed file too.
   sed -i 's|file=/cdrom/preseed/ubuntu\.seed|file=/cdrom/preseed/hephabuntu.seed|g' "$cfg"
-  # maybe-ubiquity (stock default entry) makes start-ubiquity-dm pass
-  # --greeter, which overrides --automatic and waits on the Try/Install
-  # page. Drop it (and only-ubiquity) so automatic-ubiquity from PARAMS
-  # is the only ubiquity token start-ubiquity-dm sees.
+  # maybe-ubiquity (stock default entry) makes start-ubiquity-dm launch
+  # the GTK frontend with --greeter (Try/Install page). Drop it (and
+  # only-ubiquity) so the noninteractive token from PARAMS is the only
+  # ubiquity token start-ubiquity-dm acts on.
   sed -i 's/\bmaybe-ubiquity\b//g; s/\bonly-ubiquity\b//g' "$cfg"
   sed -i "/linux.*vmlinuz/ s|\$| $PARAMS|; /^ *append/ s|\$| $PARAMS|" "$cfg"
   # 'autoinstall' must be a kernel parameter (before ---), otherwise the
