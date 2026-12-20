@@ -200,7 +200,7 @@ HOOKEOF
   # noninteractive token: start-ubiquity-dm execs `ubiquity noninteractive`
   # (debconf frontend — no GUI pages, answers come purely from the preseed).
   # GTK --automatic still parks on the keyboard page, so don't use it here.
-  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod\$IFS+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="file=/cdrom/preseed/hephabuntu.seed preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive 'partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod\$IFS+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log' user=ubuntu passwd=ubuntu console=ttyS0,115200"
 else
   echo "18.04 uses the same preseed template as 20.04/22.04; continuing." >&2
   cat > "$TEST_DIR/hephabuntu.seed" <<'EOF'
@@ -277,7 +277,7 @@ HOOKEOF
           -map "$TEST_DIR/hephabuntu-smoke.sh" /hephabuntu-smoke.sh
           -map "$TEST_DIR/hephabuntu-hook.sh" /hephabuntu-hook.sh )
   # noninteractive token — see the 20/22 branch above for why.
-  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod\$IFS+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log user=ubuntu passwd=ubuntu console=ttyS0,115200"
+  PARAMS="preseed/file=/cdrom/preseed/hephabuntu.seed auto=true priority=critical noninteractive 'partman/early_command=cp\$IFS/cdrom/hephabuntu-hook.sh\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;chmod\$IFS+x\$IFS/usr/lib/ubiquity/target-config/99hephabuntu-grub;echo\$IFSran>/tmp/hephabuntu-partman-early.log' user=ubuntu passwd=ubuntu console=ttyS0,115200"
 fi
 
 # Append kernel params to grub (linux lines) and isolinux (append lines).
