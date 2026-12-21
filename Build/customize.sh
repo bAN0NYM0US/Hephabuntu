@@ -392,7 +392,9 @@ rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
 mkdir -p /etc/systemd/system/ssh.service.d
 cat > /etc/systemd/system/ssh.service.d/10-hephabuntu-hostkeys.conf <<'EOF'
 [Service]
+ExecStartPre=
 ExecStartPre=/usr/bin/ssh-keygen -A
+ExecStartPre=/usr/sbin/sshd -t
 EOF
 rm -f /var/lib/dbus/machine-id 2>/dev/null || true
 find /etc/ssl/certs -type l -lname 'ssl-cert-snakeoil.pem' -delete 2>/dev/null || true
