@@ -378,6 +378,20 @@ else
   rec "slim:stock-apps" SKIPPED "none present"
 fi
 
+# ------------------------------------------------- first-boot identifiers
+# Nothing machine-specific from the build container may ship: SSH host
+# keys, machine-id and the systemd random seed are regenerated uniquely
+# on first boot; the ssl-cert snakeoil pair (throwaway dev SSL only) is
+# dropped instead of shared by every install.
+say "Clearing first-boot identifiers (ssh host keys, machine-id, random seed, snakeoil)"
+rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id 2>/dev/null || true
+find /etc/ssl/certs -type l -lname 'ssl-cert-snakeoil.pem' -delete 2>/dev/null || true
+rm -f /etc/ssl/certs/ssl-cert-snakeoil.pem /etc/ssl/private/ssl-cert-snakeoil.key
+find /var/log/journal -type f -delete 2>/dev/null || true
+rec "first-boot-ids" INSTALLED "ssh host keys, machine-id, random-seed, snakeoil cleared"
+
 # --------------------------------------------------------------------- finish
 # Final snap pass: later installs can re-pull snapd as a dependency.
 say "Final snapd removal pass"
