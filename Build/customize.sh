@@ -386,6 +386,14 @@ fi
 say "Clearing first-boot identifiers (ssh host keys, machine-id, random seed, snakeoil)"
 rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
 : > /etc/machine-id
+# Ubuntu's ssh.service runs sshd directly (no init-script keygen), and
+# apt won't re-run the openssh postinst for an already-installed package,
+# so generate any missing host keys at service start instead.
+mkdir -p /etc/systemd/system/ssh.service.d
+cat > /etc/systemd/system/ssh.service.d/10-hephabuntu-hostkeys.conf <<'EOF'
+[Service]
+ExecStartPre=/usr/bin/ssh-keygen -A
+EOF
 rm -f /var/lib/dbus/machine-id 2>/dev/null || true
 find /etc/ssl/certs -type l -lname 'ssl-cert-snakeoil.pem' -delete 2>/dev/null || true
 rm -f /etc/ssl/certs/ssl-cert-snakeoil.pem /etc/ssl/private/ssl-cert-snakeoil.key
