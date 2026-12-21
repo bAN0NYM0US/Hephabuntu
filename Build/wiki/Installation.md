@@ -14,13 +14,12 @@ the published SHA256 checksums, and leaves you with a single installable
 ISO:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s
 ```
 
-Replace `18` with `20`, `22`, `24` or `26` for the other versions — or
-omit the version entirely in a terminal and pick from the interactive
-menu of versions present in the Release. You end up with one file in
-the current directory, e.g.
+Run it in a terminal and pick your version (18, 20, 22, 24 or 26) from
+the interactive menu — or pass one directly (`bash -s -- 26`). You end
+up with one file in the current directory, e.g.
 `hephabuntu-18.0-desktop-amd64.iso`, SHA256-verified, ready to flash. The
 part files are deleted afterwards (pass `--keep-parts` to keep them).
 Re-running the command resumes partial downloads and skips a verified ISO.
