@@ -18,13 +18,12 @@ assembles the single installable ISO for you — nothing to fetch or join by
 hand:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 18
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s
 ```
 
-(`18` → `20`, `22`, `24`, `26` for the other versions — or run it with
-**no version** in a terminal and pick from the menu of versions in the
-release.) Details, options, and the manual fallback are on
-[[Installation]].
+(Pick your version — 18, 20, 22, 24 or 26 — from the menu, or pass one
+directly, e.g. `bash -s -- 26`.) Details, options, and the manual
+fallback are on [[Installation]].
 
 ## Versions
 
