@@ -6,13 +6,16 @@
 # version you choose, verifies SHA256 checksums, and assembles the
 # single installable ISO for you:
 #
-#   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
 #   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s
-#                                           # ^ no version: interactive menu
+#                                           # ^ pick your version from the menu
+#   curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 26
+#                                           # ^ or pass a version directly
 #   ./download.sh 24                    # from a clone of this repo, too
 #   ./download.sh 22 --tag v1.0         # specific release tag (default: v1.0)
 #   ./download.sh 24 -o ~/Downloads/hephabuntu-24.0.iso
 #   ./download.sh 26 --keep-parts       # keep the .part* files afterwards
+#
+# Works with bash 3.2+ (incl. stock macOS) and GNU/BSD userlands.
 #
 # All versions' files live in the single "Hephabuntu v1.0" GitHub
 # Release; this script is the one downloader for every version — you
@@ -59,6 +62,16 @@ esac
 
 command -v python3 >/dev/null 2>&1 || { echo "error: python3 is required (to read the GitHub Release API)" >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "error: curl is required" >&2; exit 1; }
+
+# Portable SHA256 (GNU coreutils sha256sum, else BSD/macOS shasum).
+sha256_of() { # sha256_of <file> -> hex digest
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}';
+  else shasum -a 256 "$1" | awk '{print $1}'; fi
+}
+check_parts() { # check_parts <dir> <sumsfile> -> verify inside dir
+  if command -v sha256sum >/dev/null 2>&1; then (cd "$1" && sha256sum -c "$2");
+  else (cd "$1" && shasum -a 256 -c "$2"); fi
+}
 
 if [[ -n "${HEPHABUNTU_RELEASE_API:-}" ]]; then
   API_URL="$HEPHABUNTU_RELEASE_API"
@@ -107,7 +120,9 @@ if [[ -z "$RELVER" ]]; then
     fi
   done
   [[ ${#FOUND[@]} -gt 0 ]] || { echo "error: no hephabuntu-*.iso.part00 assets found in release" >&2; exit 1; }
-  mapfile -t FOUND < <(printf '%s\n' "${FOUND[@]}" | sort -u -V)
+  sorted_found=()
+  while IFS= read -r v; do [[ -n "$v" ]] && sorted_found+=("$v"); done < <(printf '%s\n' "${FOUND[@]}" | sort -u -t. -k1,1n)
+  FOUND=("${sorted_found[@]}")
   if [[ ${#FOUND[@]} -eq 1 ]]; then
     RELVER="${FOUND[0]}"
   elif { true </dev/tty; } 2>/dev/null; then
@@ -162,7 +177,7 @@ fi
 
 # Already have a verified ISO? Done.
 if [[ -s "$OUT" && -n "$expected_sha" ]]; then
-  actual_sha="$(sha256sum "$OUT" | awk '{print $1}')"
+  actual_sha="$(sha256_of "$OUT")"
   if [[ "$actual_sha" == "$expected_sha" ]]; then
     echo "Already downloaded and verified: $OUT"
     exit 0
@@ -179,7 +194,9 @@ for i in "${!NAMES[@]}"; do
   esac
 done
 # sort by name (part00, part01, ... covers the assembly order)
-mapfile -t PART_NAMES < <(printf '%s\n' "${PART_NAMES[@]}" | sort)
+sorted_parts=()
+while IFS= read -r p; do [[ -n "$p" ]] && sorted_parts+=("$p"); done < <(printf '%s\n' "${PART_NAMES[@]}" | sort)
+PART_NAMES=("${sorted_parts[@]}")
 [[ ${#PART_NAMES[@]} -gt 0 ]] || { echo "error: no $ISO_BASE.part* assets in release" >&2; exit 1; }
 
 fetch() { # url dest  (aria2 multi-connection when available, else resumable curl)
@@ -203,7 +220,7 @@ done
 if [[ -n "$PARTS_SUMS" ]]; then
   echo "Verifying parts against $PARTS_SUMS ..."
   curl -fsSL -o "$PARTS_DIR/$PARTS_SUMS" "$PARTS_SUMS_URL"
-  (cd "$PARTS_DIR" && sha256sum -c "$PARTS_SUMS")
+  check_parts "$PARTS_DIR" "$PARTS_SUMS"
 fi
 
 # ---- assemble + verify the single ISO
@@ -215,7 +232,7 @@ if [[ -n "$FULL_SUMS" && -z "$expected_sha" ]]; then
   echo "warning: no checksum entry for $ISO_BASE in $FULL_SUMS; skipping full-ISO verification" >&2
 fi
 if [[ -n "$expected_sha" ]]; then
-  actual_sha="$(sha256sum "$TMP_OUT" | awk '{print $1}')"
+  actual_sha="$(sha256_of "$TMP_OUT")"
   if [[ "$actual_sha" != "$expected_sha" ]]; then
     echo "error: assembled ISO SHA256 mismatch" >&2
     echo "  expected $expected_sha" >&2
@@ -238,5 +255,6 @@ if [[ "$KEEP_PARTS" -ne 1 ]]; then
 else
   echo "Parts kept in $PARTS_DIR"
 fi
-echo "Done: $OUT ($(stat -c%s "$OUT") bytes)"
+out_size=$(wc -c < "$OUT"); out_size="${out_size//[[:space:]]/}"
+echo "Done: $OUT ($out_size bytes)"
 echo "Flash it with Rufus (Windows) or balenaEtcher (macOS/Linux), or: sudo dd if=$OUT of=/dev/sdX bs=4M status=progress"
