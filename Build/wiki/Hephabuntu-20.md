@@ -11,11 +11,11 @@ download script verified end-to-end against the published Release.
 ## Download
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s -- 20
+curl -fsSL https://raw.githubusercontent.com/bAN0NYM0US/Hephabuntu/main/download.sh | bash -s
 ```
 
-One command → one verified `hephabuntu-20.0-desktop-amd64.iso`. See
-[[Installation]].
+Pick `20` in the menu (or pass `-- 20`) → one verified
+`hephabuntu-20.0-desktop-amd64.iso`. See [[Installation]].
 
 ## Branding and identity
 
