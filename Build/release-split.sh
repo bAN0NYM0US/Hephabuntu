@@ -14,7 +14,7 @@
 # (SHA256SUMS-hephabuntu-X.0-desktop-amd64.iso.txt) — generic names
 # would collide across versions.
 #
-#   ./release-split.sh ../Hephabuntu-build-work/output/hephabuntu-18.04-desktop-amd64.iso
+#   ./release-split.sh Hephabuntu-build-work/output/hephabuntu-18.04-desktop-amd64.iso
 #
 # Then upload this version's files into the unified v1.0 Release
 # (the script prints the exact gh commands; create the Release once,

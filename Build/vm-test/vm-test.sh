@@ -14,7 +14,7 @@
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-WORK_ROOT="${HEPHABUNTU_WORK:-$REPO_ROOT/../Hephabuntu-build-work}"
+WORK_ROOT="${HEPHABUNTU_WORK:-$REPO_ROOT/Hephabuntu-build-work}"
 VERSION="${1:?usage: vm-test.sh <version> [--mode install|live]}"
 MODE="install"; [[ "${2:-}" == --mode ]] && MODE="${3:-install}"
 MAJOR="${VERSION%%.*}"; PRETTY="Hephabuntu $MAJOR"

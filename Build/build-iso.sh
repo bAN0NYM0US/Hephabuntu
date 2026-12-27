@@ -21,7 +21,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-WORK_ROOT="${HEPHABUNTU_WORK:-$REPO_ROOT/../Hephabuntu-build-work}"
+WORK_ROOT="${HEPHABUNTU_WORK:-$REPO_ROOT/Hephabuntu-build-work}"
 source "$SCRIPT_DIR/config/versions.conf"
 
 VERSION="${1:?usage: build-iso.sh <Ubuntu version, e.g. 24.04> [--method sudo|docker|unshare]}"

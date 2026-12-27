@@ -5,7 +5,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-WORK_DIR="${1:-$REPO_ROOT/../Hephabuntu-build-work}"
+WORK_DIR="${1:-$REPO_ROOT/Hephabuntu-build-work}"
 ISO_DIR="$WORK_DIR/isos"
 mkdir -p "$ISO_DIR"
 

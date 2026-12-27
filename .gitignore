@@ -12,3 +12,6 @@ Hephabuntu-build-work/
 
 # User-supplied RetroArch system files (never commit)
 Build/assets/bios/
+
+# Local Cubic experiments / scratch ISOs (kept out of git)
+Cubic/

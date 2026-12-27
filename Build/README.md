@@ -26,7 +26,7 @@ cd Build
 ./build-iso.sh 24.04      # one revision, e.g. Hephabuntu 24
 ./build-all.sh            # all five revisions, sequentially, failures isolated
 ./vm-test/vm-test.sh 24.04  # unattended install in QEMU/KVM + smoke test
-./release-split.sh ../Hephabuntu-build-work/output/hephabuntu-24.04-desktop-amd64.iso
+./release-split.sh Hephabuntu-build-work/output/hephabuntu-24.04-desktop-amd64.iso
 ```
 
 Host requirements: `xorriso`, `squashfs-tools` (`unsquashfs`/`mksquashfs`),
@@ -70,7 +70,8 @@ the first page once through the web UI — GitHub only provisions the
 "Repository not found". After that, clone/push works as above.)
 
 Build artifacts (stock ISOs, extracted trees, output ISOs, VM disks) live in
-`../Hephabuntu-build-work/` by default — override with `HEPHABUNTU_WORK` —
+`Hephabuntu-build-work/` inside the repo by default — override with
+`HEPHABUNTU_WORK` —
 and are covered by `.gitignore`. They are never committed; finished ISOs are
 distributed as split parts attached to a GitHub Release (releases have no
 total-size limit on free accounts, but each file must be < 2 GiB).
